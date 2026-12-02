@@ -3,16 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fetch my Match</title>
-<meta name="description" content="The matchmaking app for pets who love to play. Find playmates, lovers and walk buddies in your neighborhood.">
-<meta property="og:title" content="Fetch my Match">
-<meta property="og:description" content="The matchmaking app for pets who love to play. Find playmates, lovers and walk buddies in your neighborhood.">
-<meta property="og:image" content="/img/hero.jpg">
+<title>Fetch my Match | Pet Matchmaking for Playdates &amp; Walk Buddies</title>
+<meta name="description" content="Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.">
+<link rel="canonical" href="https://fetchmymatch.netlify.app/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#FFF6E0">
+<meta name="application-name" content="Fetch my Match">
+<meta name="apple-mobile-web-app-title" content="Fetch my Match">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fetch my Match">
+<meta property="og:url" content="https://fetchmymatch.netlify.app/">
+<meta property="og:title" content="Fetch my Match: swipe, fetch, match">
+<meta property="og:description" content="Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.">
+<meta property="og:image" content="https://fetchmymatch.netlify.app/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fetch my Match: a happy dog and the words Swipe. Fetch. Match.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fetch my Match: swipe, fetch, match">
+<meta name="twitter:description" content="Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.">
+<meta name="twitter:image" content="https://fetchmymatch.netlify.app/img/og-image.jpg">
+<meta name="twitter:image:alt" content="Fetch my Match: a happy dog and the words Swipe. Fetch. Match.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="/img/hero.jpg" fetchpriority="high">
+<link rel="preconnect" href="https://dzlqsgpjwrajtcqoyiwk.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800;900&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Fetch my Match", "url": "https://fetchmymatch.netlify.app/", "description": "Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Fetch my Match", "url": "https://fetchmymatch.netlify.app/", "logo": "https://fetchmymatch.netlify.app/img/icon-512.png"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Fetch my Match", "url": "https://fetchmymatch.netlify.app/", "applicationCategory": "LifestyleApplication", "operatingSystem": "Any (web browser)", "description": "Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.", "image": "https://fetchmymatch.netlify.app/img/og-image.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Fetch my Match?", "acceptedAnswer": {"@type": "Answer", "text": "Fetch my Match is a free matchmaking site for pets. Owners add their pet, swipe through pets nearby, and when two pets like each other, their owners can chat and plan a meetup."}}, {"@type": "Question", "name": "Is Fetch my Match free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Creating an account, adding up to 5 pets with 6 photos each, swiping, matching and chatting are all free."}}, {"@type": "Question", "name": "Which pets can join?", "acceptedAnswer": {"@type": "Answer", "text": "Dogs, cats, rabbits, birds and other pets. Each pet says what it's looking for: playmates, lovers or walk buddies."}}, {"@type": "Question", "name": "How do matches work?", "acceptedAnswer": {"@type": "Answer", "text": "Swipe right to like a pet and left to pass. If the other pet's owner likes your pet too, it's a match and a private chat opens for the two of you."}}, {"@type": "Question", "name": "Who can see my email?", "acceptedAnswer": {"@type": "Answer", "text": "Only owners your pet has matched with. Your email is never shown on the site, and you can unmatch, block or report anyone at any time."}}, {"@type": "Question", "name": "Which photo formats can I upload?", "acceptedAnswer": {"@type": "Answer", "text": "JPG, PNG, HEIC (iPhone photos) and PDF. Photos are resized automatically, and a PDF's first page becomes the photo."}}, {"@type": "Question", "name": "How do I stay safe at a meetup?", "acceptedAnswer": {"@type": "Answer", "text": "Meet somewhere public, like a park, check that both pets are vaccinated, and keep pets on a lead until they're comfortable. Report anything that feels wrong."}}]}</script>
 </head>
 <body>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -31,6 +58,7 @@
     </div>
   </nav>
 
+  <main id="main">
   <section class="hero">
     <div class="hero-copy">
       <h1>Swipe. <span>Fetch.</span> Match.</h1>
@@ -42,7 +70,7 @@
     </div>
     <div class="hero-art">
       <div class="polaroid">
-        <img class="pos-hero" src="/img/hero.jpg" alt="A happy white dog smiling at the park" width="960" height="1280">
+        <img class="pos-hero" src="/img/hero.jpg" alt="A happy white dog smiling at the park" width="840" height="1120" fetchpriority="high">
         <span class="sticker">It's a match!</span>
       </div>
     </div>
@@ -82,6 +110,41 @@
     </div>
   </section>
 
+
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions owners ask</h2>
+    <div class="faq-list">
+      <details>
+        <summary>What is Fetch my Match?</summary>
+        <p>Fetch my Match is a free matchmaking site for pets. Owners add their pet, swipe through pets nearby, and when two pets like each other, their owners can chat and plan a meetup.</p>
+      </details>
+      <details>
+        <summary>Is Fetch my Match free?</summary>
+        <p>Yes. Creating an account, adding up to 5 pets with 6 photos each, swiping, matching and chatting are all free.</p>
+      </details>
+      <details>
+        <summary>Which pets can join?</summary>
+        <p>Dogs, cats, rabbits, birds and other pets. Each pet says what it's looking for: playmates, lovers or walk buddies.</p>
+      </details>
+      <details>
+        <summary>How do matches work?</summary>
+        <p>Swipe right to like a pet and left to pass. If the other pet's owner likes your pet too, it's a match and a private chat opens for the two of you.</p>
+      </details>
+      <details>
+        <summary>Who can see my email?</summary>
+        <p>Only owners your pet has matched with. Your email is never shown on the site, and you can unmatch, block or report anyone at any time.</p>
+      </details>
+      <details>
+        <summary>Which photo formats can I upload?</summary>
+        <p>JPG, PNG, HEIC (iPhone photos) and PDF. Photos are resized automatically, and a PDF's first page becomes the photo.</p>
+      </details>
+      <details>
+        <summary>How do I stay safe at a meetup?</summary>
+        <p>Meet somewhere public, like a park, check that both pets are vaccinated, and keep pets on a lead until they're comfortable. Report anything that feels wrong.</p>
+      </details>
+    </div>
+  </section>
+
   <section class="cta" id="premium">
     <div>
       <h2>Free forever. Premium if you're fancy.</h2>
@@ -90,8 +153,11 @@
     <a class="btn btn-sun" href="#" data-action="addpet">Join the club</a>
   </section>
 
+  </main>
+
   <footer>
     <span>© 2026 Fetch my Match</span>
+    <nav class="footer-links" aria-label="Site"><a href="#faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     <details>
       <summary>Photo credits</summary>
       <small>Example photos from Wikimedia Commons, all public domain or CC0: “Long-haired Dachshund Rosie” (ScottCarammell), “Tabby cat with blue eyes” (AdinaVoicu), “Pit Bull Red Nose-Tyson” (Nacasma), “Holland lop bunny” and “Dog smiling image”. Member photos belong to their owners.</small>

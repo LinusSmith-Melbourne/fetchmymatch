@@ -49,3 +49,10 @@ Login settings (Authentication): email + password on, email confirmation on, ano
 - `@supabase/supabase-js` 2.45.4 (MIT)
 - `pdfjs-dist` 3.11.174 (Apache-2.0), only when someone adds a PDF
 - `heic-to` 1.6.7 (LGPL-3.0, unmodified, CSP-safe build), only when a browser can't open HEIC itself
+
+## SEO
+
+- Title, description, canonical URL, Open Graph and Twitter tags, share image (`img/og-image.jpg`, 1200×630).
+- Structured data (JSON-LD): WebSite, Organization, WebApplication, FAQPage.
+- `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, app icons, FAQ section, `/privacy`, `/terms`, `404.html`.
+- **When the custom domain goes live**, replace `https://fetchmymatch.netlify.app` with the new address in `index.html`, `privacy.html`, `terms.html`, `404.html`, `robots.txt` and `sitemap.xml`, and add the new address to Supabase → Authentication → URL Configuration.

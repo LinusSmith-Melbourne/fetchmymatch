@@ -35,7 +35,7 @@ h1{margin:0;font-family:var(--display);font-weight:900;font-size:clamp(56px,9vw,
 h1 span{color:var(--red)}
 .lede{margin:0;font-size:22px;max-width:560px;font-weight:500}
 .hero-art{flex:1 1 360px;min-width:0;display:flex;justify-content:center;padding:16px}
-.polaroid{position:relative;width:min(420px,calc(100% - 16px));transform:rotate(3deg)}
+.polaroid{position:relative;width:min(230px,calc(100% - 16px));transform:rotate(3deg)}
 .polaroid img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border:3px solid var(--ink);border-radius:28px;box-shadow:10px 10px 0 var(--ink);background:var(--sun)}
 .sticker{position:absolute;left:-14px;bottom:36px;background:var(--blue);color:var(--white);border:3px solid var(--ink);border-radius:14px;padding:8px 16px;font-family:var(--display);font-weight:800;font-size:20px;transform:rotate(-8deg)}
 
@@ -270,3 +270,26 @@ body.locked{overflow:hidden}
 .convo-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .convo-time{font-size:12px;color:var(--muted);flex:none}
 .nophoto.thumb{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:900;font-size:28px;color:var(--ink)}
+
+/* hero photo kept small so the headline leads */
+.hero{gap:32px}
+.hero-art{flex:0 1 270px;padding:8px}
+.polaroid img{border-radius:20px;box-shadow:7px 7px 0 var(--ink)}
+.sticker{font-size:15px;padding:6px 12px;left:-12px;bottom:22px;border-radius:12px}
+@media (max-width:700px){.hero-art{flex-basis:100%;justify-content:flex-start;padding-left:12px}.polaroid{width:min(190px,60%)}}
+
+/* FAQ, footer links, document pages */
+.faq{padding-block:24px 48px;display:flex;flex-direction:column;gap:20px}
+.faq h2{margin:0;font-family:var(--display);font-weight:900;font-size:clamp(32px,5vw,52px);text-transform:uppercase;line-height:1}
+.faq-list{display:flex;flex-direction:column;gap:12px;max-width:820px}
+.faq details{background:var(--white);border:3px solid var(--ink);border-radius:16px;padding:14px 18px}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px}
+.faq details p{margin:10px 0 0;max-width:65ch}
+.footer-links{display:flex;gap:18px;flex-wrap:wrap}
+.footer-links a{font-weight:600}
+.doc{max-width:760px;padding-block:16px 64px}
+.doc h1{font-size:clamp(40px,7vw,72px);margin:0 0 8px}
+.doc h2{font-family:var(--display);font-weight:800;font-size:24px;margin:32px 0 8px}
+.doc p,.doc li{max-width:68ch}
+.doc .updated{color:var(--muted);font-weight:500}
+.polaroid img{height:auto}
