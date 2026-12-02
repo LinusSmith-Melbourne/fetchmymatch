@@ -20,8 +20,10 @@
     <a class="logo" href="/">Fetch my Match!</a>
     <div class="links">
       <a href="#pets">Fetch and match</a>
+      <a href="#" data-swipe>Swipe</a>
+      <a href="#" data-matches id="nav-matches" hidden>My matches</a>
       <a href="#premium">Premium</a>
-      <a class="btn btn-blue" href="#" data-open>Sign up free</a>
+      <a class="btn btn-blue" href="#" data-open id="nav-signup">Sign up free</a>
     </div>
   </nav>
 
@@ -29,7 +31,10 @@
     <div class="hero-copy">
       <h1>Swipe. <span>Fetch.</span> Match.</h1>
       <p class="lede">The matchmaking app for pets who love to play. Find playmates, lovers and walk buddies in your neighborhood.</p>
-      <a class="btn btn-red" href="#" data-open>Make a profile</a>
+      <div class="hero-actions">
+        <a class="btn btn-red" href="#" data-open id="hero-signup">Make a profile</a>
+        <a class="btn btn-white" href="#" data-swipe id="hero-swipe" hidden>Start swiping</a>
+      </div>
     </div>
     <div class="hero-art">
       <div class="polaroid">
@@ -90,39 +95,110 @@
   </footer>
 </div>
 
+<!-- ───────── Sign-up: four short steps ───────── -->
 <div class="modal" id="signup" hidden>
-  <form class="sheet" id="signup-form" aria-labelledby="signup-title" novalidate>
-    <button type="button" class="close" data-close>Close</button>
-    <h2 id="signup-title">Make a profile</h2>
-    <div id="signup-fields" class="stack">
+  <form class="sheet" id="signup-form" aria-labelledby="signup-heading" novalidate>
+    <div class="sheet-top">
+      <span class="step-label" id="step-label">Step 1 of 4</span>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <ol class="progress" id="progress" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+    <h2 id="signup-heading">Who's your pet?</h2>
+
+    <div class="step stack" data-step="1">
+      <label for="pet-name">Pet's name<input type="text" id="pet-name" maxlength="40" placeholder="Biscuit" autocomplete="off"></label>
+      <label for="pet-species">Species<select id="pet-species"><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Bird</option><option>Other</option></select></label>
       <div class="row">
-        <label for="pet-name">Pet's name<input type="text" id="pet-name" required maxlength="40" placeholder="Biscuit"></label>
-        <label for="pet-species">Species<select id="pet-species"><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Bird</option><option>Other</option></select></label>
+        <label for="pet-breed">Breed <span class="hint">Optional</span><input type="text" id="pet-breed" maxlength="40" placeholder="Corgi"></label>
+        <label for="pet-age">Age <span class="hint">Optional</span><input type="text" id="pet-age" maxlength="20" placeholder="3 yrs"></label>
       </div>
-      <div class="row">
-        <label for="pet-breed">Breed<input type="text" id="pet-breed" maxlength="40" placeholder="Corgi"></label>
-        <label for="pet-age">Age<input type="text" id="pet-age" maxlength="20" placeholder="3 yrs"></label>
-      </div>
-      <label for="pet-tag">Personality in a few words<input type="text" id="pet-tag" maxlength="30" placeholder="Loves fetch"></label>
+    </div>
+
+    <div class="step stack" data-step="2" hidden>
+      <label class="dropzone" for="pet-photo" id="dropzone">
+        <img id="photo-preview" alt="" hidden>
+        <span id="dropzone-text"><strong>Add a photo</strong><span class="hint">Tap to choose, or drop one here. Pets with photos get far more likes.</span></span>
+        <input type="file" id="pet-photo" accept="image/*">
+      </label>
+      <label for="pet-tag">Personality in a few words <span class="hint">Optional</span><input type="text" id="pet-tag" maxlength="30" placeholder="Loves fetch"></label>
+    </div>
+
+    <div class="step stack" data-step="3" hidden>
       <fieldset>
-        <legend>Looking for</legend>
+        <legend>Looking for <span class="hint">Pick one or more</span></legend>
         <div class="radios">
           <label><input type="checkbox" name="look" value="Playmates" checked> Playmates</label>
           <label><input type="checkbox" name="look" value="Lovers"> Lovers</label>
           <label><input type="checkbox" name="look" value="Walk buddies"> Walk buddies</label>
         </div>
       </fieldset>
-      <label for="pet-area">Neighborhood or town <span class="hint">Shown on your pet's card</span><input type="text" id="pet-area" maxlength="40" placeholder="Silver Lake, LA"></label>
-      <div class="photo-pick">
-        <img id="photo-preview" alt="" hidden>
-        <label for="pet-photo">Photo <span class="hint">JPG or PNG, we shrink it for you</span><input type="file" id="pet-photo" accept="image/*"></label>
-      </div>
-      <label for="owner-email">Your email <span class="hint">Private. Only Fetch my Match sees it.</span><input type="email" id="owner-email" required maxlength="120" placeholder="you@example.com"></label>
-      <p class="err" id="signup-err" hidden></p>
-      <button class="btn btn-red" type="submit" id="signup-submit">Add my pet</button>
+      <label for="pet-area">Neighborhood or town <span class="hint">Shown on the card, so nearby pets find you</span><input type="text" id="pet-area" maxlength="40" placeholder="Silver Lake, LA"></label>
     </div>
-    <p id="signup-done" class="done" hidden></p>
+
+    <div class="step stack" data-step="4" hidden>
+      <div class="preview-wrap"><div id="card-preview" class="preview"></div></div>
+      <label for="owner-email">Your email<input type="email" id="owner-email" maxlength="120" placeholder="you@example.com" autocomplete="email"></label>
+      <p class="fine">We only share your email with owners whose pet matches yours, so you can arrange a meetup. It's never shown on the site.</p>
+    </div>
+
+    <div class="step stack" data-step="5" hidden>
+      <p class="done" id="signup-done"></p>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-red" data-swipe>Start swiping</button>
+        <a class="btn btn-white" href="#pets" data-close>See all pets</a>
+      </div>
+    </div>
+
+    <p class="err" id="signup-err" role="alert" hidden></p>
+    <div class="step-nav" id="step-nav">
+      <button type="button" class="btn btn-white" id="step-back" hidden>Back</button>
+      <button type="submit" class="btn btn-red" id="step-next">Next</button>
+    </div>
   </form>
+</div>
+
+<!-- ───────── Swipe ───────── -->
+<div class="modal" id="swipe" hidden>
+  <div class="sheet swipe-sheet" role="dialog" aria-modal="true" aria-labelledby="swipe-title">
+    <div class="sheet-top">
+      <h2 id="swipe-title">Swipe</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <label for="swipe-as" class="swipe-as" id="swipe-as-wrap" hidden>Swiping as<select id="swipe-as"></select></label>
+    <p class="hint" id="swipe-sub"></p>
+    <div class="deck" id="deck" aria-live="polite"></div>
+    <div class="swipe-actions" id="swipe-actions" hidden>
+      <button type="button" class="round pass" id="btn-pass" aria-label="Pass"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+      <button type="button" class="round like" id="btn-like" aria-label="Like"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.6C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg></button>
+    </div>
+    <p class="err" id="swipe-err" role="alert" hidden></p>
+    <p class="keys hint">Drag the card, or use the ← and → keys.</p>
+  </div>
+</div>
+
+<!-- ───────── It's a match ───────── -->
+<div class="modal" id="match" hidden>
+  <div class="sheet match-sheet" role="dialog" aria-modal="true" aria-labelledby="match-title">
+    <h2 id="match-title" class="match-title">It's a match!</h2>
+    <div class="match-photos" id="match-photos"></div>
+    <p class="match-text" id="match-text"></p>
+    <div class="contact" id="match-contact"></div>
+    <div class="hero-actions">
+      <button type="button" class="btn btn-red" id="match-continue">Keep swiping</button>
+      <button type="button" class="btn btn-white" data-matches>My matches</button>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── My matches ───────── -->
+<div class="modal" id="matches" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="matches-title">
+    <div class="sheet-top">
+      <h2 id="matches-title">My matches</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <div id="matches-list" class="matches-list"></div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

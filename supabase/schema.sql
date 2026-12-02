@@ -122,3 +122,98 @@ begin
   end if;
 end;
 $$;
+
+-- ───────────────────────── Swipes and matches ─────────────────────────
+-- Every like or pass one pet gives another. Written only through swipe() below.
+create table if not exists public.swipes (
+  from_pet    uuid not null references public.pets (id) on delete cascade,
+  to_pet      uuid not null references public.pets (id) on delete cascade,
+  liked       boolean not null,
+  created_at  timestamptz not null default now(),
+  primary key (from_pet, to_pet),
+  check (from_pet <> to_pet)
+);
+
+alter table public.swipes enable row level security;
+
+drop policy if exists "Owners see their own pets' swipes" on public.swipes;
+create policy "Owners see their own pets' swipes" on public.swipes
+  for select to authenticated
+  using (exists (select 1 from public.pets p where p.id = from_pet and p.owner_id = auth.uid()));
+
+-- A match is two pets that liked each other. pet_a is always the smaller id.
+-- No policies: owners read their matches only through my_matches().
+create table if not exists public.matches (
+  pet_a       uuid not null references public.pets (id) on delete cascade,
+  pet_b       uuid not null references public.pets (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (pet_a, pet_b),
+  check (pet_a < pet_b)
+);
+
+alter table public.matches enable row level security;
+
+-- Record a like or pass. Returns true when it makes a new or existing match.
+create or replace function public.swipe(p_from uuid, p_to uuid, p_liked boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.pets where id = p_from and owner_id = auth.uid()) then
+    raise exception 'You can only swipe as your own pet.';
+  end if;
+  if not exists (select 1 from public.pets where id = p_to and owner_id <> auth.uid()) then
+    raise exception 'That pet is not available.';
+  end if;
+
+  insert into public.swipes (from_pet, to_pet, liked)
+  values (p_from, p_to, p_liked)
+  on conflict (from_pet, to_pet) do update set liked = excluded.liked, created_at = now();
+
+  if p_liked and exists (
+    select 1 from public.swipes where from_pet = p_to and to_pet = p_from and liked
+  ) then
+    insert into public.matches (pet_a, pet_b)
+    values (least(p_from, p_to), greatest(p_from, p_to))
+    on conflict do nothing;
+    return true;
+  end if;
+
+  if not p_liked then
+    delete from public.matches where pet_a = least(p_from, p_to) and pet_b = greatest(p_from, p_to);
+  end if;
+  return false;
+end;
+$$;
+
+revoke all on function public.swipe(uuid, uuid, boolean) from public, anon;
+grant execute on function public.swipe(uuid, uuid, boolean) to authenticated;
+
+-- The caller's matches, with the other owner's email. Only matched owners ever see an email.
+create or replace function public.my_matches()
+returns table (
+  my_pet_id uuid, my_pet_name text,
+  their_pet_id uuid, their_pet_name text, their_species text, their_breed text,
+  their_area text, their_photo_path text, their_email text, matched_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select mine.id, mine.name,
+         theirs.id, theirs.name, theirs.species, theirs.breed,
+         theirs.area, theirs.photo_path, c.email, m.created_at
+  from public.matches m
+  join public.pets mine
+    on mine.id in (m.pet_a, m.pet_b) and mine.owner_id = auth.uid()
+  join public.pets theirs
+    on theirs.id in (m.pet_a, m.pet_b) and theirs.id <> mine.id
+  left join public.contacts c on c.pet_id = theirs.id
+  order by m.created_at desc;
+$$;
+
+revoke all on function public.my_matches() from public, anon;
+grant execute on function public.my_matches() to authenticated;

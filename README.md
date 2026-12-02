@@ -4,7 +4,9 @@ The matchmaking site for pets who love to play. A static site (HTML, CSS, JS) ho
 
 - Anyone on the internet can browse pets. No account needed.
 - Anyone can add their pet. They get a silent "anonymous" account in their browser, so they can remove their own pet later from the same browser.
-- Owner emails go into a private table that only you can see, in the Supabase dashboard.
+- Sign-up is four short steps (pet, photo, looking for, email) with a preview of the card before it goes live.
+- Owners swipe as their pet (drag, buttons or arrow keys) through pets looking for the same things, nearest neighborhood first.
+- When two pets like each other it's a match: both owners see each other's email in **My matches**. Emails are never shown anywhere else on the site.
 - New pets appear for everyone live, without a page reload.
 
 ## Files
@@ -15,7 +17,7 @@ The matchmaking site for pets who love to play. A static site (HTML, CSS, JS) ho
 | `styles.css` | The design |
 | `app.js` | Sign-up, pet list, filters, live updates |
 | `config.js` | **Your Supabase keys go here** |
-| `supabase/schema.sql` | Creates the tables, security rules and photo bucket |
+| `supabase/schema.sql` | Creates the tables (pets, contacts, swipes, matches), security rules, the `swipe` and `my_matches` functions and the photo bucket |
 | `netlify.toml` | Netlify settings and security headers |
 | `img/` | Hero and example photos (public domain / CC0) |
 
@@ -50,7 +52,8 @@ Buy a domain such as `fetchmymatch.com` from any registrar. In Netlify, open **D
 ## Day-to-day
 
 - **See sign-ups and emails:** Supabase → **Table Editor → contacts**, or run `select * from signups;` in the SQL Editor.
-- **Remove a pet:** Supabase → **Table Editor → pets**, select the row and delete it. Its email row is deleted with it.
+- **See matches:** Supabase → **Table Editor → matches**.
+- **Remove a pet:** Supabase → **Table Editor → pets**, select the row and delete it. Its email, swipes and matches are deleted with it.
 - **Remove a photo:** Supabase → **Storage → pet-photos**.
 
 ## Before you promote the site
