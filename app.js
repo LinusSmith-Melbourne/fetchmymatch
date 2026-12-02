@@ -90,24 +90,117 @@
   }
   function needDb() { if (!state.sb) { toast(NOT_READY); return false; } return true; }
 
-  /* shrink a photo in the browser before upload */
-  function shrink(file) {
+  /* ═════════ PHOTO CONVERSION ═════════
+     Everything becomes a JPEG in the browser before upload:
+     JPG/PNG/WebP directly, HEIC/HEIF (iPhone "IMG_" files) via heic2any when the
+     browser can't open them itself, and PDFs by drawing their first page. */
+  var LIBS = {
+    heic: "https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/heic-to.min.js",
+    pdf: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js",
+    pdfWorker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js"
+  };
+  var PHOTO_ACCEPT = "image/*,.heic,.heif,.pdf,application/pdf";
+  var MAX_FILE = 30 * 1024 * 1024;
+  var scripts = {};
+  function loadScript(src) {
+    if (!scripts[src]) {
+      scripts[src] = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = function () { delete scripts[src]; reject(new Error("converter unavailable")); };
+        document.head.appendChild(s);
+      });
+    }
+    return scripts[src];
+  }
+  function fileKind(file) {
+    var n = (file.name || "").toLowerCase(), t = (file.type || "").toLowerCase();
+    if (t === "application/pdf" || /\.pdf$/.test(n)) return "pdf";
+    if (/hei[cf]/.test(t) || /\.(heic|heif)$/.test(n)) return "heic";
+    if (/^image\//.test(t) || /\.(jpe?g|png|webp|gif|bmp|avif)$/.test(n)) return "image";
+    return null;
+  }
+  function decode(blob) {
     return new Promise(function (resolve, reject) {
-      if (!file || !/^image\//.test(file.type)) { reject(new Error("not an image")); return; }
-      var url = URL.createObjectURL(file);
+      var url = URL.createObjectURL(blob);
       var img = new Image();
-      img.onload = function () {
-        var s = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
-        var c = document.createElement("canvas");
-        c.width = Math.round(img.naturalWidth * s);
-        c.height = Math.round(img.naturalHeight * s);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) { if (b) resolve(b); else reject(new Error("could not read")); }, "image/jpeg", 0.82);
-      };
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("could not read")); };
       img.src = url;
     });
+  }
+  function canvasToJpeg(c) {
+    return new Promise(function (resolve, reject) {
+      c.toBlob(function (b) { if (b) resolve(b); else reject(new Error("could not read")); }, "image/jpeg", 0.85);
+    });
+  }
+  function imageToJpeg(img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var s = Math.min(1, 1400 / Math.max(w, h));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * s));
+    c.height = Math.max(1, Math.round(h * s));
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return canvasToJpeg(c);
+  }
+  function pdfToJpeg(file) {
+    return loadScript(LIBS.pdf)
+      .then(function () {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+        return file.arrayBuffer();
+      })
+      .then(function (buf) { return window.pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise; })
+      .then(function (doc) { return doc.getPage(1); })
+      .then(function (page) {
+        var base = page.getViewport({ scale: 1 });
+        var vp = page.getViewport({ scale: Math.min(4, 1400 / Math.max(base.width, base.height)) });
+        var c = document.createElement("canvas");
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () { return canvasToJpeg(c); });
+      });
+  }
+  function heicToJpeg(file) {
+    // Safari opens HEIC itself; other browsers use heic-to (WebAssembly, no eval).
+    return decode(file).then(imageToJpeg, function () {
+      return import(LIBS.heic)
+        .catch(function () { throw new Error("converter unavailable"); })
+        .then(function (mod) { return mod.heicTo({ blob: file, type: "image/jpeg", quality: 0.9 }); })
+        .then(decode)
+        .then(imageToJpeg);
+    });
+  }
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error("timed out")); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+  /* any supported file → small JPEG blob */
+  function shrink(file) {
+    if (!file) return Promise.reject(new Error("unsupported"));
+    if (file.size > MAX_FILE) return Promise.reject(new Error("file too large"));
+    var kind = fileKind(file);
+    if (kind === "pdf") return withTimeout(pdfToJpeg(file), 90000);
+    if (kind === "heic") return withTimeout(heicToJpeg(file), 90000);
+    if (kind === "image") return withTimeout(decode(file).then(imageToJpeg), 60000);
+    return Promise.reject(new Error("unsupported"));
+  }
+  function photoProblem(errs) {
+    if (!errs.length) return "";
+    var big = errs.filter(function (e) { return /too large/.test(e.message); }).length;
+    var odd = errs.filter(function (e) { return /unsupported/.test(e.message); }).length;
+    if (big) return "Some files were over 30 MB, so we skipped them.";
+    if (odd) return "Some files weren't photos or PDFs, so we skipped them. Use JPG, PNG, HEIC or PDF.";
+    return "We couldn't open some files. Try saving them as JPG and adding them again.";
   }
 
   /* ═════════ modals ═════════ */
@@ -120,6 +213,7 @@
     if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }, 0);
   }
   function closeModals() {
+    if (state.chat) closeChat();
     document.querySelectorAll(".modal").forEach(function (m) { m.hidden = true; });
     document.body.classList.remove("locked");
     if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -252,6 +346,8 @@
     if (fresh && state.welcomed) fresh = false;
     if (fresh) state.welcomed = true;
     return Promise.all([loadProfile(), loadBlocks(), loadPets()]).then(function () {
+      subscribeInbox();
+      loadConversations();
       if (!fresh) return;
       var next = state.afterAuth || recall("fmm-next");
       state.afterAuth = null;
@@ -367,11 +463,11 @@
       var inputId = box.id + "-input";
       add.setAttribute("for", inputId);
       add.appendChild(el("strong", null, busy ? "Uploading…" : "+ Add photo"));
-      add.appendChild(el("span", "hint", (MAX_PHOTOS - items.length) + " left"));
+      add.appendChild(el("span", "hint", "JPG, PNG, HEIC or PDF · " + (MAX_PHOTOS - items.length) + " left"));
       var input = el("input");
       input.type = "file";
       input.id = inputId;
-      input.accept = "image/*";
+      input.accept = PHOTO_ACCEPT;
       input.multiple = true;
       input.disabled = !!busy;
       input.addEventListener("change", function () {
@@ -415,11 +511,11 @@
     renderPhotoGrid($("new-photos"), state.newPhotos, {
       add: function (files) {
         drawNewPhotos(true);
-        Promise.all(files.map(function (f) { return shrink(f).then(function (b) { return { blob: b, src: URL.createObjectURL(b) }; }, function () { return null; }); }))
+        var errs = [];
+        Promise.all(files.map(function (f) { return shrink(f).then(function (b) { return { blob: b, src: URL.createObjectURL(b) }; }, function (e) { errs.push(e); return null; }); }))
           .then(function (list) {
-            var bad = list.filter(function (x) { return !x; }).length;
             list.forEach(function (x) { if (x && state.newPhotos.length < MAX_PHOTOS) state.newPhotos.push(x); });
-            setMsg("addpet-err", bad ? "Some files weren't images we could read, so we skipped them." : "");
+            setMsg("addpet-err", photoProblem(errs));
             drawNewPhotos();
             if (state.step === 2) $("step-next").textContent = "Next";
           });
@@ -554,14 +650,14 @@
     renderPhotoGrid($("edit-photos"), items, {
       add: function (files) {
         drawEditPhotos(true);
-        var chain = Promise.resolve(), pos = items.length, failed = 0;
+        var chain = Promise.resolve(), pos = items.length, errs = [];
         files.forEach(function (f) {
           chain = chain.then(function () {
-            return shrink(f).then(function (b) { return uploadPhoto(p.id, b, pos++); }).catch(function () { failed++; });
+            return shrink(f).then(function (b) { return uploadPhoto(p.id, b, pos++); }).catch(function (e) { errs.push(e); });
           });
         });
         chain.then(loadPets).then(function () {
-          setMsg("editpet-err", failed ? failed + " photo" + (failed > 1 ? "s" : "") + " couldn't be added." : "");
+          setMsg("editpet-err", photoProblem(errs));
           drawEditPhotos();
         });
       },
@@ -1044,7 +1140,11 @@
     });
   }
 
-  /* ═════════ MATCHES ═════════ */
+  /* ═════════ MATCHES & CHAT ═════════ */
+  state.convos = [];
+  state.chat = null;          // { id, row, msgs: [], seen: {}, channel }
+  state.inbox = null;         // realtime channel for unread badges
+
   function contactBlock(email, owner, petName) {
     var box = el("div", "contact-row");
     if (!email) { box.appendChild(el("span", "hint", petName + "'s owner can't be reached right now.")); return box; }
@@ -1057,15 +1157,301 @@
       else selectText(addr);
     });
     box.appendChild(copy);
-    var mail = el("a", "btn btn-red btn-small", "Email them");
-    mail.href = "mailto:" + encodeURIComponent(email).replace(/%40/g, "@") + "?subject=" + encodeURIComponent("We matched on Fetch my Match!");
-    box.appendChild(mail);
     return box;
   }
   function selectText(node) {
     var r = document.createRange(); r.selectNodeContents(node);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
+  function convoPet(row) {
+    return { name: row.their_pet_name, breed: row.their_breed, photos: row.their_photo_path ? [{ path: row.their_photo_path }] : [] };
+  }
+  function shortTime(iso) {
+    if (!iso) return "";
+    var d = new Date(iso), now = new Date();
+    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (now - d < 6 * 864e5) return d.toLocaleDateString([], { weekday: "short" });
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+
+  /* conversation list + unread badge */
+  var convoLoading = null;
+  function loadConversations() {
+    if (!uid() || !state.sb) { state.convos = []; renderBadge(); return Promise.resolve([]); }
+    if (convoLoading) return convoLoading;
+    convoLoading = state.sb.rpc("my_conversations").then(function (r) {
+      convoLoading = null;
+      if (r.error) return state.convos;
+      state.convos = r.data || [];
+      renderBadge();
+      if (isOpen("m-matches")) drawConversations();
+      return state.convos;
+    });
+    return convoLoading;
+  }
+  function renderBadge() {
+    var n = state.convos.reduce(function (sum, c) { return sum + (c.unread || 0); }, 0);
+    var b = $("nav-unread");
+    b.textContent = n > 99 ? "99+" : String(n);
+    b.hidden = !n;
+    b.setAttribute("aria-label", n + " unread");
+  }
+  function showMatches() {
+    if (!uid()) { state.afterAuth = "swipe"; openAuth("login", "Log in to see your messages."); return; }
+    closeChat();
+    openModal("m-matches");
+    var list = $("matches-list");
+    if (!state.convos.length) { list.textContent = ""; list.appendChild(el("p", "hint", "Loading your messages…")); }
+    loadConversations().then(drawConversations);
+  }
+  function drawConversations() {
+    var list = $("matches-list");
+    list.textContent = "";
+    if (!myPets().length) {
+      list.appendChild(el("p", null, "Add your pet and start swiping. When two pets like each other, you can chat here."));
+      list.appendChild(button("btn btn-red", "Add your pet", startAddPet));
+      return;
+    }
+    if (!state.convos.length) {
+      list.appendChild(el("p", null, "No matches yet. Keep swiping! When a pet you liked likes yours back, you can chat here."));
+      list.appendChild(button("btn btn-red", "Start swiping", startSwipe));
+      return;
+    }
+    state.convos.forEach(function (c, i) {
+      var item = button("list-item convo" + (c.unread ? " unread" : ""), null, function () { openChat(c.match_id); });
+      item.appendChild(photoEl(convoPet(c), i, 0, "thumb"));
+      var info = el("div", "list-info");
+      var top = el("div", "convo-top");
+      top.appendChild(el("strong", null, clean(c.their_pet_name, 40)));
+      top.appendChild(el("span", "convo-time", shortTime(c.last_at || c.matched_at)));
+      info.appendChild(top);
+      info.appendChild(el("span", "meta", "Matched with " + clean(c.my_pet_name, 40) + (c.their_owner_name ? " · " + clean(c.their_owner_name, 40) : "")));
+      var preview = c.last_body ? (c.last_mine ? "You: " : "") + c.last_body : "New match! Say hi.";
+      info.appendChild(el("span", "preview-line", preview));
+      item.appendChild(info);
+      if (c.unread) { var bd = el("span", "badge", String(c.unread)); bd.setAttribute("aria-label", c.unread + " unread"); item.appendChild(bd); }
+      list.appendChild(item);
+    });
+  }
+
+  /* one conversation */
+  function openChat(matchId) {
+    var row = state.convos.filter(function (c) { return c.match_id === matchId; })[0];
+    if (!row) { loadConversations().then(function () { if (state.convos.some(function (c) { return c.match_id === matchId; })) openChat(matchId); else { toast("That conversation has closed."); showMatches(); } }); return; }
+    closeChat();
+    state.chat = { id: matchId, row: row, msgs: [], seen: {}, channel: null };
+    var ph = $("chat-photo");
+    ph.textContent = "";
+    ph.appendChild(photoEl(convoPet(row), 0, 0, "thumb"));
+    $("chat-title").textContent = clean(row.their_pet_name, 40);
+    $("chat-sub").textContent = [clean(row.their_owner_name, 40), "matched with " + clean(row.my_pet_name, 40)].filter(Boolean).join(" · ");
+    var contact = $("chat-contact");
+    contact.textContent = "";
+    contact.appendChild(contactBlock(clean(row.their_email, 120), clean(row.their_owner_name, 40), clean(row.their_pet_name, 40)));
+    $("chat-menu").hidden = true;
+    $("chat-options").setAttribute("aria-expanded", "false");
+    var un = $("chat-unmatch");
+    un.dataset.confirm = "";
+    un.textContent = "Unmatch";
+    setMsg("chat-err", "");
+    $("chat-input").value = "";
+    $("chat-input").disabled = false;
+    $("chat-send").disabled = false;
+    var log = $("chat-log");
+    log.textContent = "";
+    log.appendChild(el("p", "chat-empty", "Loading…"));
+    openModal("m-chat");
+    setTimeout(function () { $("chat-input").focus(); }, 50);
+
+    var id = matchId;
+    state.sb.from("messages").select("id, sender_id, body, created_at")
+      .eq("match_id", id).order("id", { ascending: false }).limit(200)
+      .then(function (r) {
+        if (!state.chat || state.chat.id !== id) return;
+        if (r.error) { log.textContent = ""; log.appendChild(el("p", "chat-empty", "We couldn't load this chat. Close it and try again.")); return; }
+        (r.data || []).reverse().forEach(addMsg);
+        drawChat();
+        markRead();
+      });
+    state.chat.channel = state.sb.channel("chat-" + id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "match_id=eq." + id }, function (payload) {
+        if (!state.chat || state.chat.id !== id) return;
+        if (addMsg(payload.new)) { drawChat(); markRead(); }
+      })
+      .subscribe();
+  }
+  function closeChat() {
+    if (state.chat && state.chat.channel) state.sb.removeChannel(state.chat.channel);
+    state.chat = null;
+  }
+  function addMsg(m) {
+    if (!m || !state.chat || state.chat.seen[m.id]) return false;
+    state.chat.seen[m.id] = true;
+    state.chat.msgs.push({ id: m.id, sender_id: m.sender_id, body: String(m.body || ""), created_at: m.created_at });
+    state.chat.msgs.sort(function (a, b) { return a.id - b.id; });
+    return true;
+  }
+  function drawChat() {
+    var log = $("chat-log");
+    var nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    log.textContent = "";
+    var msgs = state.chat.msgs;
+    if (!msgs.length) {
+      log.appendChild(el("p", "chat-empty", "You matched! Say hi to " + clean(state.chat.row.their_pet_name, 40) + "'s owner and plan a meetup somewhere public."));
+      return;
+    }
+    var lastDay = "";
+    msgs.forEach(function (m) {
+      var d = new Date(m.created_at);
+      var day = d.toDateString();
+      if (day !== lastDay) {
+        lastDay = day;
+        log.appendChild(el("div", "day", day === new Date().toDateString() ? "Today" : d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })));
+      }
+      var b = el("div", "bubble " + (m.sender_id === uid() ? "mine" : "theirs"));
+      b.appendChild(document.createTextNode(m.body));
+      var tm = el("time", null, d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+      tm.dateTime = m.created_at;
+      b.appendChild(tm);
+      log.appendChild(b);
+    });
+    if (nearBottom || msgs.length < 15 || msgs[msgs.length - 1].sender_id === uid()) log.scrollTop = log.scrollHeight;
+  }
+  var readTimer = null;
+  function markRead() {
+    if (!state.chat || !state.chat.msgs.length || document.hidden) return;
+    var id = state.chat.id, last = state.chat.msgs[state.chat.msgs.length - 1].id;
+    clearTimeout(readTimer);
+    readTimer = setTimeout(function () {
+      state.sb.rpc("mark_read", { p_match: id, p_last: last }).then(function () {
+        state.convos.forEach(function (c) { if (c.match_id === id) c.unread = 0; });
+        renderBadge();
+      });
+    }, 300);
+  }
+  function chatClosed() {
+    setMsg("chat-err", "This conversation has closed. The other owner may have unmatched.");
+    $("chat-input").disabled = true;
+    $("chat-send").disabled = true;
+    loadConversations();
+  }
+  $("chat-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!state.chat) return;
+    var input = $("chat-input");
+    var body = input.value.replace(/\s+$/, "").slice(0, 2000);
+    if (!body.trim()) return;
+    var btn = $("chat-send");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    setMsg("chat-err", "");
+    var id = state.chat.id;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    var q = state.sb.from("messages").insert({ match_id: id, body: body }).select("id, sender_id, body, created_at");
+    if (ctrl) q = q.abortSignal(ctrl.signal);
+    q.single()
+      .then(null, function (err) { return { error: err || { message: "network" } }; })
+      .then(function (r) {
+        clearTimeout(timer);
+        btn.disabled = false;
+        btn.textContent = "Send";
+        if (r.error && ctrl && ctrl.signal.aborted) r.error = { message: "Failed to fetch" };
+        if (!state.chat || state.chat.id !== id) return;
+        if (r.error) {
+          if (/too fast/i.test(r.error.message || "")) setMsg("chat-err", "You're sending messages too fast. Wait a moment.");
+          else if (/row-level security|violates|closed/i.test(r.error.message || "")) chatClosed();
+          else setMsg("chat-err", friendly(r.error, "That message didn't send. Try again."));
+          return;
+        }
+        input.value = "";
+        autoGrow();
+        if (addMsg(r.data)) drawChat();
+        markRead();
+        input.focus();
+      });
+  });
+  function autoGrow() {
+    var t = $("chat-input");
+    t.style.height = "auto";
+    t.style.height = Math.min(140, t.scrollHeight) + "px";
+  }
+  $("chat-input").addEventListener("input", autoGrow);
+  $("chat-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("chat-form").requestSubmit(); }
+  });
+  $("chat-options").addEventListener("click", function () {
+    var m = $("chat-menu");
+    m.hidden = !m.hidden;
+    this.setAttribute("aria-expanded", String(!m.hidden));
+  });
+  $("chat-unmatch").addEventListener("click", function () {
+    var b = this, c = state.chat;
+    if (!c) return;
+    if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Tap again to unmatch. The chat closes for both of you."; return; }
+    state.sb.rpc("unmatch", { p_mine: c.row.my_pet_id, p_theirs: c.row.their_pet_id }).then(function (r) {
+      if (r.error) { setMsg("chat-err", friendly(r.error, "We couldn't unmatch. Try again.")); return; }
+      toast("Unmatched. The chat is closed.");
+      closeChat();
+      state.convos = state.convos.filter(function (x) { return x.match_id !== c.id; });
+      showMatches();
+    });
+  });
+  $("chat-report").addEventListener("click", function () {
+    if (!state.chat) return;
+    $("chatreport-form").reset();
+    setMsg("chatreport-err", "");
+    state.reportingChat = state.chat.id;
+    openModal("m-chatreport");
+  });
+  $("chatreport-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var id = state.reportingChat;
+    if (!id) return;
+    var reason = (document.querySelector("#chatreport-form input[name=creason]:checked") || {}).value || "Other";
+    var block = $("chatreport-block").checked;
+    state.sb.rpc("report_chat", { p_match: id, p_reason: reason, p_details: clean($("chatreport-details").value, 500) || null, p_block: block })
+      .then(function (r) {
+        if (r.error) { setMsg("chatreport-err", friendly(r.error, "We couldn't send that report. Try again.")); return; }
+        closeChat();
+        return Promise.all([loadBlocks(), loadConversations()]).then(function () {
+          render();
+          if (block) { closeModals(); toast("Thanks. We've received your report, and the chat is closed."); }
+          else { toast("Thanks. We've received your report."); openChat(id); }
+        });
+      });
+  });
+
+  /* live unread badges: any new message I'm allowed to see */
+  function subscribeInbox() {
+    if (state.inbox || !uid()) return;
+    var t = null;
+    state.inbox = state.sb.channel("inbox-" + uid())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, function (payload) {
+        var m = payload.new || {};
+        if (m.sender_id === uid()) return;
+        if (state.chat && state.chat.id === m.match_id && isOpen("m-chat")) return;
+        clearTimeout(t);
+        t = setTimeout(function () {
+          loadConversations().then(function () {
+            var c = state.convos.filter(function (x) { return x.match_id === m.match_id; })[0];
+            if (c && !isOpen("m-matches")) toast("New message from " + clean(c.their_owner_name || c.their_pet_name, 40) + ".");
+          });
+        }, 300);
+      })
+      .subscribe();
+  }
+  function unsubscribeInbox() {
+    if (state.inbox) state.sb.removeChannel(state.inbox);
+    state.inbox = null;
+    closeChat();
+    state.convos = [];
+    renderBadge();
+  }
+  window.addEventListener("focus", function () { if (uid()) { loadConversations(); markRead(); } });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && uid()) { loadConversations(); markRead(); } });
+
+  /* the "It's a match!" moment */
   function celebrate(p) {
     var me = petById(state.activePet);
     var photos = $("match-photos");
@@ -1073,64 +1459,20 @@
     if (me) photos.appendChild(photoEl(me, 0, 0, "match-photo"));
     photos.appendChild(photoEl(p, 1, 0, "match-photo"));
     $("match-text").textContent = (me ? me.name : "Your pet") + " and " + p.name + " both said yes. Say hi and plan a meetup somewhere public.";
-    var contact = $("match-contact");
-    contact.textContent = "";
-    contact.appendChild(el("span", "hint", "Getting their contact…"));
+    $("match-contact").textContent = "";
+    state.matchPet = p.id;
     openModal("m-match");
-    state.sb.rpc("my_matches").then(function (r) {
-      contact.textContent = "";
-      var row = (r.data || []).filter(function (m) { return m.their_pet_id === p.id; })[0];
-      contact.appendChild(contactBlock(row ? row.their_email : null, row ? clean(row.their_owner_name, 40) : "", p.name));
-    });
+    loadConversations();
   }
+  $("match-chat").addEventListener("click", function () {
+    var pid = state.matchPet;
+    loadConversations().then(function () {
+      var c = state.convos.filter(function (x) { return x.their_pet_id === pid && x.my_pet_id === state.activePet; })[0]
+           || state.convos.filter(function (x) { return x.their_pet_id === pid; })[0];
+      if (c) openChat(c.match_id); else showMatches();
+    });
+  });
   $("match-continue").addEventListener("click", function () { openModal("m-swipe"); showTop(); });
-
-  function showMatches() {
-    if (!uid()) { state.afterAuth = "swipe"; openAuth("login", "Log in to see your matches."); return; }
-    openModal("m-matches");
-    var list = $("matches-list");
-    list.textContent = "";
-    if (!myPets().length) {
-      list.appendChild(el("p", null, "Add your pet and start swiping. When two pets like each other, they show up here."));
-      list.appendChild(button("btn btn-red", "Add your pet", startAddPet));
-      return;
-    }
-    list.appendChild(el("p", "hint", "Loading your matches…"));
-    state.sb.rpc("my_matches").then(function (r) {
-      list.textContent = "";
-      if (r.error) { list.appendChild(el("p", "err", "We couldn't load your matches. Close this and try again.")); return; }
-      var rows = r.data || [];
-      if (!rows.length) {
-        list.appendChild(el("p", null, "No matches yet. Keep swiping! When a pet you liked likes yours back, they appear here."));
-        list.appendChild(button("btn btn-red", "Start swiping", startSwipe));
-        return;
-      }
-      rows.forEach(function (m, i) {
-        var item = el("article", "list-item");
-        item.appendChild(photoEl({ name: m.their_pet_name, breed: m.their_breed, photos: m.their_photo_path ? [{ path: m.their_photo_path }] : [] }, i, 0, "thumb"));
-        var info = el("div", "list-info");
-        info.appendChild(el("strong", null, clean(m.my_pet_name, 40) + " & " + clean(m.their_pet_name, 40)));
-        var meta = [clean(m.their_breed, 40) || clean(m.their_species, 20), clean(m.their_area, 40)].filter(Boolean).join(" · ");
-        if (meta) info.appendChild(el("span", "meta", meta));
-        info.appendChild(contactBlock(clean(m.their_email, 120), clean(m.their_owner_name, 40), clean(m.their_pet_name, 40)));
-        var acts = el("div", "row-actions");
-        var un = button("linkish small", "Unmatch", function () {
-          if (un.dataset.confirm !== "1") { un.dataset.confirm = "1"; un.textContent = "Tap again to unmatch"; return; }
-          state.sb.rpc("unmatch", { p_mine: m.my_pet_id, p_theirs: m.their_pet_id }).then(function (res) {
-            if (res.error) { toast(friendly(res.error, "We couldn't unmatch. Try again.")); return; }
-            toast("Unmatched.");
-            showMatches();
-          });
-        });
-        acts.appendChild(un);
-        var their = petById(m.their_pet_id);
-        if (their) acts.appendChild(button("linkish small", "Report or block", function () { openReport(their); }));
-        info.appendChild(acts);
-        item.appendChild(info);
-        list.appendChild(item);
-      });
-    });
-  }
 
   /* ═════════ REPORT & BLOCK ═════════ */
   function openReport(p) {
@@ -1180,6 +1522,7 @@
     if (event === "PASSWORD_RECOVERY") { setTimeout(function () { openModal("m-newpw"); }, 0); return; }
     if (event === "SIGNED_OUT") {
       state.profile = null; state.blocks = {}; state.activePet = null; state.swiped = {}; state.welcomed = false;
+      unsubscribeInbox();
       render();
       return;
     }

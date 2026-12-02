@@ -6,10 +6,11 @@ The matchmaking site for pets who love to play. A static site (HTML, CSS, JS) on
 
 - **Anyone can browse and swipe**, no account needed. Liking a pet asks the visitor to create an account; the like is saved and sent once their pet is live.
 - **Accounts** with email and password: sign up (with email confirmation), log in, reset a forgotten password, change name or password, log out, delete account.
-- **Add a pet** in four steps, with **up to 6 photos** (first photo is the cover), personality, bio, what they're looking for and neighborhood.
+- **Add a pet** in four steps, with **up to 6 photos** (first photo is the cover), personality, bio, what they're looking for and neighborhood. Photos can be **JPG, PNG, HEIC/HEIF (iPhone) or PDF**; everything is converted to JPG in the browser (a PDF's first page becomes the photo).
 - **My pets**: edit details, add, remove or reorder photos, delete a pet. Up to 5 pets per account.
 - **Swipe** as your pet through pets looking for the same things, nearest neighborhood first (drag, buttons or arrow keys; tap a photo to see the next one).
-- **Matches**: when two pets like each other, both owners see each other's first name and email. Unmatch any time.
+- **Matches and chat**: when two pets like each other, their owners get a private live chat (**Messages**, with unread badges). The other owner's first name and email are under Options. Unmatching or blocking closes the chat for both.
+- **Report a chat**: saves a copy of the conversation for you to review, and can block the other owner.
 - **Safety**: report a pet and/or block its owner. A pet reported by 3 different people is hidden until you review it.
 
 ## Files
@@ -33,11 +34,18 @@ Login settings (Authentication): email + password on, email confirmation on, ano
 - **Everyone who signed up:** SQL Editor → `select * from signups;` (pets, owners' emails, report counts).
 - **Reports:** Table Editor → `reports`. To un-hide a pet after review: `update pets set hidden = false where id = '…';`
 - **Remove a pet or a person:** Table Editor → `pets`, or Authentication → Users → delete. Everything attached is deleted with it (photos files: Storage → pet-photos).
-- **Matches:** Table Editor → `matches`.
+- **Matches:** Table Editor → `matches`. Messages: Table Editor → `messages`.
+- **Chat reports:** SQL Editor → `select * from chat_report_review;` (includes a copy of the conversation).
 
 ## Before you promote the site
 
 - **Email sending.** Supabase's built-in email sends only a few messages per hour, for testing. Set up your own sender (e.g. Resend, Postmark or SendGrid) under **Authentication → Emails → SMTP Settings** before launch, or sign-ups will stall waiting for confirmation emails.
 - **CAPTCHA** against bots: Authentication → Attack Protection.
 - **Privacy policy and terms**: you collect emails and photos from the public.
-- Limits you can change in the migration: 5 pets per account, 6 photos per pet, 300 swipes per pet per day, 3 reports to auto-hide.
+- Limits you can change in the migrations: 5 pets per account, 6 photos per pet, 300 swipes per pet per day, 3 reports to auto-hide, 30 chat messages per minute.
+
+## Third-party code loaded in the browser
+
+- `@supabase/supabase-js` 2.45.4 (MIT)
+- `pdfjs-dist` 3.11.174 (Apache-2.0), only when someone adds a PDF
+- `heic-to` 1.6.7 (LGPL-3.0, unmodified, CSP-safe build), only when a browser can't open HEIC itself
