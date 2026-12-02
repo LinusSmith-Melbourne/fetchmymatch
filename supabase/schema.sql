@@ -1,0 +1,124 @@
+-- Fetch my Match — database setup.
+-- Paste this whole file into Supabase: SQL Editor → New query → Run.
+-- It is safe to run again; it skips things that already exist.
+
+-- ───────────────────────── Pets (shown to everyone) ─────────────────────────
+create table if not exists public.pets (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 40),
+  species     text not null check (species in ('Dog', 'Cat', 'Rabbit', 'Bird', 'Other')),
+  breed       text check (char_length(breed) <= 40),
+  age         text check (char_length(age) <= 20),
+  tag         text check (char_length(tag) <= 30),
+  looking     text[] not null check (
+                cardinality(looking) between 1 and 3
+                and looking <@ array['Playmates', 'Lovers', 'Walk buddies']::text[]
+              ),
+  area        text check (char_length(area) <= 40),
+  photo_path  text check (char_length(photo_path) <= 200),
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists pets_created_at_idx on public.pets (created_at desc);
+create index if not exists pets_owner_idx on public.pets (owner_id);
+
+alter table public.pets enable row level security;
+
+drop policy if exists "Anyone can see pets" on public.pets;
+create policy "Anyone can see pets" on public.pets
+  for select to anon, authenticated
+  using (true);
+
+drop policy if exists "Owners add their own pets" on public.pets;
+create policy "Owners add their own pets" on public.pets
+  for insert to authenticated
+  with check (
+    owner_id = auth.uid()
+    and (photo_path is null or photo_path like auth.uid()::text || '/%')
+  );
+
+drop policy if exists "Owners remove their own pets" on public.pets;
+create policy "Owners remove their own pets" on public.pets
+  for delete to authenticated
+  using (owner_id = auth.uid());
+
+-- Cap each account at 5 pets (slows down spam).
+create or replace function public.limit_pets_per_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.pets where owner_id = new.owner_id) >= 5 then
+    raise exception 'Each account can list up to 5 pets.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists pets_limit on public.pets;
+create trigger pets_limit
+  before insert on public.pets
+  for each row execute function public.limit_pets_per_owner();
+
+-- ─────────────────── Contacts (private: only you, in the dashboard) ───────────────────
+create table if not exists public.contacts (
+  pet_id      uuid primary key references public.pets (id) on delete cascade,
+  owner_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  email       text not null check (char_length(email) <= 120 and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  created_at  timestamptz not null default now()
+);
+
+alter table public.contacts enable row level security;
+
+-- Visitors may add the email for their own pet, but there is NO select policy:
+-- nobody can read emails through the website. You see them in the Supabase dashboard.
+drop policy if exists "Owners add their own contact" on public.contacts;
+create policy "Owners add their own contact" on public.contacts
+  for insert to authenticated
+  with check (
+    owner_id = auth.uid()
+    and exists (select 1 from public.pets p where p.id = pet_id and p.owner_id = auth.uid())
+  );
+
+-- Handy view for you: every sign-up with its email (dashboard / SQL editor only).
+create or replace view public.signups
+with (security_invoker = true) as
+  select p.created_at, p.name as pet_name, p.species, p.breed, p.area, p.looking, c.email
+  from public.pets p
+  left join public.contacts c on c.pet_id = p.id
+  order by p.created_at desc;
+
+revoke all on public.signups from anon, authenticated;
+
+-- ───────────────────────── Photos (public bucket) ─────────────────────────
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('pet-photos', 'pet-photos', true, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Owners upload pet photos to their own folder" on storage.objects;
+create policy "Owners upload pet photos to their own folder" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Owners delete their own pet photos" on storage.objects;
+create policy "Owners delete their own pet photos" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ───────────────────────── Live updates ─────────────────────────
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'pets'
+  ) then
+    alter publication supabase_realtime add table public.pets;
+  end if;
+end;
+$$;
