@@ -15,15 +15,19 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 <div class="wrap">
   <nav aria-label="Main">
     <a class="logo" href="/">Fetch my Match!</a>
     <div class="links">
       <a href="#pets">Fetch and match</a>
-      <a href="#" data-swipe>Swipe</a>
-      <a href="#" data-matches id="nav-matches" hidden>My matches</a>
-      <a href="#premium">Premium</a>
-      <a class="btn btn-blue" href="#" data-open id="nav-signup">Sign up free</a>
+      <a href="#" data-action="swipe">Swipe</a>
+      <a href="#" data-action="matches" data-auth="in" hidden>My matches</a>
+      <a href="#" data-action="mypets" data-auth="in" hidden>My pets</a>
+      <a href="#" data-action="account" data-auth="in" hidden>Account</a>
+      <a href="#" data-action="login" data-auth="out">Log in</a>
+      <a class="btn btn-blue" href="#" data-action="addpet" id="nav-cta">Sign up free</a>
     </div>
   </nav>
 
@@ -32,8 +36,8 @@
       <h1>Swipe. <span>Fetch.</span> Match.</h1>
       <p class="lede">The matchmaking app for pets who love to play. Find playmates, lovers and walk buddies in your neighborhood.</p>
       <div class="hero-actions">
-        <a class="btn btn-red" href="#" data-open id="hero-signup">Make a profile</a>
-        <a class="btn btn-white" href="#" data-swipe id="hero-swipe" hidden>Start swiping</a>
+        <a class="btn btn-red" href="#" data-action="swipe">Start swiping</a>
+        <a class="btn btn-white" href="#" data-action="addpet" id="hero-cta">Make a profile</a>
       </div>
     </div>
     <div class="hero-art">
@@ -81,9 +85,9 @@
   <section class="cta" id="premium">
     <div>
       <h2>Free forever. Premium if you're fancy.</h2>
-      <p>10 likes a day free · Premium $7.99/mo for unlimited likes and profile boosts.</p>
+      <p>Swiping, matching and up to 6 photos per pet are free. Premium extras are coming soon.</p>
     </div>
-    <a class="btn btn-sun" href="#" data-open>Join the club</a>
+    <a class="btn btn-sun" href="#" data-action="addpet">Join the club</a>
   </section>
 
   <footer>
@@ -95,15 +99,48 @@
   </footer>
 </div>
 
-<!-- ───────── Sign-up: four short steps ───────── -->
-<div class="modal" id="signup" hidden>
-  <form class="sheet" id="signup-form" aria-labelledby="signup-heading" novalidate>
+<!-- ───────── Log in / create account ───────── -->
+<div class="modal" id="m-auth" hidden>
+  <form class="sheet" id="auth-form" aria-labelledby="auth-title" novalidate>
+    <div class="sheet-top">
+      <h2 id="auth-title">Create your account</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <p class="hint" id="auth-why" hidden></p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" data-mode="signup" aria-selected="true">Create account</button>
+      <button type="button" role="tab" class="tab" data-mode="login" aria-selected="false">Log in</button>
+    </div>
+    <label for="auth-name" id="auth-name-wrap">Your first name <span class="hint">Shown to owners you match with</span><input type="text" id="auth-name" maxlength="40" autocomplete="given-name" placeholder="Sam"></label>
+    <label for="auth-email">Email<input type="email" id="auth-email" maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+    <label for="auth-password" id="auth-password-wrap">Password <span class="hint" id="auth-pw-hint">At least 8 characters</span><input type="password" id="auth-password" minlength="8" autocomplete="new-password"></label>
+    <p class="fine" id="auth-terms">By creating an account you agree that your email is shared only with owners whose pet matches yours.</p>
+    <p class="err" id="auth-err" role="alert" hidden></p>
+    <p class="ok" id="auth-ok" role="status" hidden></p>
+    <button type="submit" class="btn btn-red" id="auth-submit">Create account</button>
+    <button type="button" class="linkish" id="auth-forgot" hidden>Forgot your password?</button>
+  </form>
+</div>
+
+<!-- ───────── Set a new password (from the reset email) ───────── -->
+<div class="modal" id="m-newpw" hidden>
+  <form class="sheet" id="newpw-form" aria-labelledby="newpw-title" novalidate>
+    <h2 id="newpw-title">Choose a new password</h2>
+    <label for="newpw">New password <span class="hint">At least 8 characters</span><input type="password" id="newpw" minlength="8" autocomplete="new-password"></label>
+    <p class="err" id="newpw-err" role="alert" hidden></p>
+    <button type="submit" class="btn btn-red">Save password</button>
+  </form>
+</div>
+
+<!-- ───────── Add a pet: four short steps ───────── -->
+<div class="modal" id="m-addpet" hidden>
+  <form class="sheet" id="addpet-form" aria-labelledby="addpet-heading" novalidate>
     <div class="sheet-top">
       <span class="step-label" id="step-label">Step 1 of 4</span>
       <button type="button" class="close" data-close>Close</button>
     </div>
     <ol class="progress" id="progress" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
-    <h2 id="signup-heading">Who's your pet?</h2>
+    <h2 id="addpet-heading">Who's your pet?</h2>
 
     <div class="step stack" data-step="1">
       <label for="pet-name">Pet's name<input type="text" id="pet-name" maxlength="40" placeholder="Biscuit" autocomplete="off"></label>
@@ -115,12 +152,10 @@
     </div>
 
     <div class="step stack" data-step="2" hidden>
-      <label class="dropzone" for="pet-photo" id="dropzone">
-        <img id="photo-preview" alt="" hidden>
-        <span id="dropzone-text"><strong>Add a photo</strong><span class="hint">Tap to choose, or drop one here. Pets with photos get far more likes.</span></span>
-        <input type="file" id="pet-photo" accept="image/*">
-      </label>
+      <p class="hint">Add up to 6 photos. The first one is the cover. Pets with photos get far more likes.</p>
+      <div class="photo-grid" id="new-photos"></div>
       <label for="pet-tag">Personality in a few words <span class="hint">Optional</span><input type="text" id="pet-tag" maxlength="30" placeholder="Loves fetch"></label>
+      <label for="pet-bio">About them <span class="hint">Optional, up to 300 characters</span><textarea id="pet-bio" maxlength="300" rows="3" placeholder="Biscuit loves the beach and anyone with a tennis ball."></textarea></label>
     </div>
 
     <div class="step stack" data-step="3" hidden>
@@ -137,19 +172,18 @@
 
     <div class="step stack" data-step="4" hidden>
       <div class="preview-wrap"><div id="card-preview" class="preview"></div></div>
-      <label for="owner-email">Your email<input type="email" id="owner-email" maxlength="120" placeholder="you@example.com" autocomplete="email"></label>
-      <p class="fine">We only share your email with owners whose pet matches yours, so you can arrange a meetup. It's never shown on the site.</p>
+      <p class="fine">Owners you match with see your first name and email so you can plan a meetup. Nothing else about you is shown.</p>
     </div>
 
     <div class="step stack" data-step="5" hidden>
-      <p class="done" id="signup-done"></p>
+      <p class="done" id="addpet-done"></p>
       <div class="hero-actions">
-        <button type="button" class="btn btn-red" data-swipe>Start swiping</button>
-        <a class="btn btn-white" href="#pets" data-close>See all pets</a>
+        <button type="button" class="btn btn-red" data-action="swipe">Start swiping</button>
+        <button type="button" class="btn btn-white" data-action="mypets">My pets</button>
       </div>
     </div>
 
-    <p class="err" id="signup-err" role="alert" hidden></p>
+    <p class="err" id="addpet-err" role="alert" hidden></p>
     <div class="step-nav" id="step-nav">
       <button type="button" class="btn btn-white" id="step-back" hidden>Back</button>
       <button type="submit" class="btn btn-red" id="step-next">Next</button>
@@ -157,8 +191,87 @@
   </form>
 </div>
 
+<!-- ───────── Edit a pet ───────── -->
+<div class="modal" id="m-editpet" hidden>
+  <form class="sheet" id="editpet-form" aria-labelledby="editpet-title" novalidate>
+    <div class="sheet-top">
+      <h2 id="editpet-title">Edit pet</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <h3 class="sub">Photos</h3>
+    <p class="hint">Changes to photos save straight away. The first photo is the cover.</p>
+    <div class="photo-grid" id="edit-photos"></div>
+    <h3 class="sub">Details</h3>
+    <div class="row">
+      <label for="e-name">Name<input type="text" id="e-name" maxlength="40"></label>
+      <label for="e-species">Species<select id="e-species"><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Bird</option><option>Other</option></select></label>
+    </div>
+    <div class="row">
+      <label for="e-breed">Breed<input type="text" id="e-breed" maxlength="40"></label>
+      <label for="e-age">Age<input type="text" id="e-age" maxlength="20"></label>
+    </div>
+    <label for="e-tag">Personality<input type="text" id="e-tag" maxlength="30"></label>
+    <label for="e-bio">About them<textarea id="e-bio" maxlength="300" rows="3"></textarea></label>
+    <fieldset>
+      <legend>Looking for</legend>
+      <div class="radios">
+        <label><input type="checkbox" name="e-look" value="Playmates"> Playmates</label>
+        <label><input type="checkbox" name="e-look" value="Lovers"> Lovers</label>
+        <label><input type="checkbox" name="e-look" value="Walk buddies"> Walk buddies</label>
+      </div>
+    </fieldset>
+    <label for="e-area">Neighborhood or town<input type="text" id="e-area" maxlength="40"></label>
+    <p class="err" id="editpet-err" role="alert" hidden></p>
+    <div class="step-nav">
+      <button type="button" class="btn btn-white" id="editpet-delete">Delete pet</button>
+      <button type="submit" class="btn btn-red" id="editpet-save">Save changes</button>
+    </div>
+  </form>
+</div>
+
+<!-- ───────── My pets ───────── -->
+<div class="modal" id="m-mypets" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mypets-title">
+    <div class="sheet-top">
+      <h2 id="mypets-title">My pets</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <div id="mypets-list" class="list"></div>
+    <button type="button" class="btn btn-red" data-action="addpet" id="mypets-add">Add a pet</button>
+  </div>
+</div>
+
+<!-- ───────── Account ───────── -->
+<div class="modal" id="m-account" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="sheet-top">
+      <h2 id="account-title">Account</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <p class="hint">Signed in as <strong id="acct-email"></strong></p>
+    <form id="acct-name-form" class="stack" novalidate>
+      <label for="acct-name">First name <span class="hint">Shown to owners you match with</span><input type="text" id="acct-name" maxlength="40"></label>
+      <button type="submit" class="btn btn-white btn-small">Save name</button>
+    </form>
+    <form id="acct-pw-form" class="stack" novalidate>
+      <label for="acct-pw">New password <span class="hint">At least 8 characters</span><input type="password" id="acct-pw" minlength="8" autocomplete="new-password"></label>
+      <button type="submit" class="btn btn-white btn-small">Change password</button>
+    </form>
+    <p class="err" id="acct-err" role="alert" hidden></p>
+    <div class="step-nav">
+      <button type="button" class="btn btn-white" id="acct-logout">Log out</button>
+    </div>
+    <details class="danger">
+      <summary>Delete my account</summary>
+      <p>This permanently deletes your account, all your pets and photos, and your matches. It can't be undone.</p>
+      <label for="acct-del-confirm">Type DELETE to confirm<input type="text" id="acct-del-confirm" autocomplete="off"></label>
+      <button type="button" class="btn btn-red btn-small" id="acct-delete">Delete everything</button>
+    </details>
+  </div>
+</div>
+
 <!-- ───────── Swipe ───────── -->
-<div class="modal" id="swipe" hidden>
+<div class="modal" id="m-swipe" hidden>
   <div class="sheet swipe-sheet" role="dialog" aria-modal="true" aria-labelledby="swipe-title">
     <div class="sheet-top">
       <h2 id="swipe-title">Swipe</h2>
@@ -172,32 +285,77 @@
       <button type="button" class="round like" id="btn-like" aria-label="Like"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.6C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg></button>
     </div>
     <p class="err" id="swipe-err" role="alert" hidden></p>
-    <p class="keys hint">Drag the card, or use the ← and → keys.</p>
+    <p class="keys hint">Drag the card or use ← and →. Tap the photo to see more.</p>
   </div>
 </div>
 
+<!-- ───────── One pet, full view ───────── -->
+<div class="modal" id="m-pet" hidden>
+  <div class="sheet swipe-sheet" role="dialog" aria-modal="true" aria-labelledby="pet-title">
+    <div class="sheet-top">
+      <h2 id="pet-title">Pet</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <div id="pet-view"></div>
+    <div class="hero-actions center" id="pet-actions"></div>
+  </div>
+</div>
+
+<!-- ───────── Report / block ───────── -->
+<div class="modal" id="m-report" hidden>
+  <form class="sheet" id="report-form" aria-labelledby="report-title" novalidate>
+    <div class="sheet-top">
+      <h2 id="report-title">Report</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <fieldset>
+      <legend>What's wrong?</legend>
+      <div class="radios column">
+        <label><input type="radio" name="reason" value="Fake or spam" checked> Fake or spam</label>
+        <label><input type="radio" name="reason" value="Inappropriate photo"> Inappropriate photo</label>
+        <label><input type="radio" name="reason" value="Animal welfare concern"> Animal welfare concern</label>
+        <label><input type="radio" name="reason" value="Harassment"> Harassment</label>
+        <label><input type="radio" name="reason" value="Other"> Other</label>
+      </div>
+    </fieldset>
+    <label for="report-details">More details <span class="hint">Optional</span><textarea id="report-details" maxlength="500" rows="3"></textarea></label>
+    <label class="check"><input type="checkbox" id="report-block" checked> Also block this owner, so you never see their pets again</label>
+    <p class="err" id="report-err" role="alert" hidden></p>
+    <button type="submit" class="btn btn-red">Send report</button>
+  </form>
+</div>
+
 <!-- ───────── It's a match ───────── -->
-<div class="modal" id="match" hidden>
+<div class="modal" id="m-match" hidden>
   <div class="sheet match-sheet" role="dialog" aria-modal="true" aria-labelledby="match-title">
     <h2 id="match-title" class="match-title">It's a match!</h2>
     <div class="match-photos" id="match-photos"></div>
     <p class="match-text" id="match-text"></p>
     <div class="contact" id="match-contact"></div>
-    <div class="hero-actions">
+    <div class="hero-actions center">
       <button type="button" class="btn btn-red" id="match-continue">Keep swiping</button>
-      <button type="button" class="btn btn-white" data-matches>My matches</button>
+      <button type="button" class="btn btn-white" data-action="matches">My matches</button>
     </div>
   </div>
 </div>
 
 <!-- ───────── My matches ───────── -->
-<div class="modal" id="matches" hidden>
+<div class="modal" id="m-matches" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="matches-title">
     <div class="sheet-top">
       <h2 id="matches-title">My matches</h2>
       <button type="button" class="close" data-close>Close</button>
     </div>
-    <div id="matches-list" class="matches-list"></div>
+    <div id="matches-list" class="list"></div>
+  </div>
+</div>
+
+<!-- ───────── Small question (log in to like, etc.) ───────── -->
+<div class="modal" id="m-ask" hidden>
+  <div class="sheet center-sheet" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <div class="hero-actions center" id="ask-actions"></div>
   </div>
 </div>
 
