@@ -1,0 +1,28 @@
+{
+  "appId": "com.fetchmymatch.app",
+  "appName": "Fetch my Match",
+  "webDir": "dist",
+  "backgroundColor": "#FFF6E0",
+  "android": {
+    "backgroundColor": "#FFF6E0",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#FFF6E0",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": false,
+      "backgroundColor": "#FFF6E0",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#FFF6E0",
+      "overlaysWebView": false
+    }
+  }
+}

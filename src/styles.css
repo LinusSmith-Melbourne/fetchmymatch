@@ -293,3 +293,16 @@ body.locked{overflow:hidden}
 .doc p,.doc li{max-width:68ch}
 .doc .updated{color:var(--muted);font-weight:500}
 .polaroid img{height:auto}
+
+/* ═════════ postcodes, paging, install (v5) ═════════ */
+.near{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:16px}
+.near label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.near input,.near select{font:inherit;padding:10px 12px;border:3px solid var(--ink);border-radius:12px;background:var(--white);color:var(--ink)}
+.near input{width:110px}
+.more{display:flex;justify-content:center;padding-bottom:56px}
+.more[hidden],.more:has(> [hidden]){display:none}
+.swipe-controls{display:flex;flex-wrap:wrap;gap:12px}
+.install{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;align-items:center;gap:12px;max-width:min(94vw,560px);background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);padding:10px 12px 10px 16px;font-weight:500}
+.install .close{padding:6px 8px;font-size:16px}
+.sheet select:disabled{opacity:.7}
+html.native nav .btn-blue{box-shadow:3px 3px 0 var(--ink)}

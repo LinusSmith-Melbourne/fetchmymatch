@@ -1,0 +1,39 @@
+{
+  "name": "fetchmymatch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fetch my Match: matchmaking for pets who love to play.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "test": "playwright test",
+    "test:sql": "node tests/sql/run.mjs",
+    "app:sync": "npm run build && cap sync",
+    "app:android": "npm run build && cap sync android && cap open android",
+    "app:ios": "npm run build && cap sync ios && cap open ios",
+    "app:assets": "capacitor-assets generate --iconBackgroundColor '#1B1B1F' --splashBackgroundColor '#FFF6E0'"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/ios": "8.6.0",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4",
+    "@supabase/supabase-js": "2.45.4",
+    "heic-to": "1.6.7",
+    "pdfjs-dist": "3.11.174"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.0",
+    "@playwright/test": "1.63.0",
+    "pg": "^8.23.1",
+    "vite": "8.3.8"
+  }
+}

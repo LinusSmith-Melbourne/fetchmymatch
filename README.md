@@ -1,58 +1,79 @@
 # Fetch my Match
 
-The matchmaking site for pets who love to play. A static site (HTML, CSS, JS) on **Netlify**, with **Supabase** for accounts, the database and photo storage.
+The matchmaking app for pets who love to play: playmates, walk buddies and sweethearts nearby.
+Website on **Netlify**, accounts/data/photos/chat on **Supabase**, App Store and Google Play apps via **Capacitor**.
+
+Live: https://fetchmymatch.netlify.app
 
 ## What it does
 
-- **Anyone can browse and swipe**, no account needed. Liking a pet asks the visitor to create an account; the like is saved and sent once their pet is live.
-- **Accounts** with email and password: sign up (with email confirmation), log in, reset a forgotten password, change name or password, log out, delete account.
-- **Add a pet** in four steps, with **up to 6 photos** (first photo is the cover), personality, bio, what they're looking for and neighborhood. Photos can be **JPG, PNG, HEIC/HEIF (iPhone) or PDF**; everything is converted to JPG in the browser (a PDF's first page becomes the photo).
-- **My pets**: edit details, add, remove or reorder photos, delete a pet. Up to 5 pets per account.
-- **Swipe** as your pet through pets looking for the same things, nearest neighborhood first (drag, buttons or arrow keys; tap a photo to see the next one).
-- **Matches and chat**: when two pets like each other, their owners get a private live chat (**Messages**, with unread badges). Owners never see each other's email addresses: they talk only through the built-in chat. Unmatching or blocking closes the chat for both.
-- **Report a chat**: saves a copy of the conversation for you to review, and can block the other owner.
-- **Safety**: report a pet and/or block its owner. A pet reported by 3 different people is hidden until you review it.
+- **Browse and swipe without an account.** Pets are shown **nearest first** from an Australian postcode, 24 at a time ("Show more"), with an optional distance limit (5–100 km). Guests' likes are saved and sent once their pet is live.
+- **Accounts** with email and password: instant sign-up, log in, password reset, change name/password, log out, delete account (removes everything).
+- **Add a pet** in four steps: details, **up to 6 photos** (JPG, PNG, **HEIC**, **PDF**; converted to JPG in the browser with a thumbnail), what they're looking for, **postcode + suburb**. Ages like `6` show as "6 years".
+- **Swipe deck** chosen by the database: unseen, compatible (looking for the same things), nearest first, never blocked owners.
+- **Matches and chat:** live messages, unread badges, unmatch, report a chat. **Owners never see each other's email**; they only talk in the built-in chat.
+- **Safety:** report/block pets; 3 reports hide a pet automatically; chat reports keep a copy for review.
+- **App:** installable web app (offline page, home-screen icon) and native Android/iPhone apps.
+- **Analytics:** anonymous funnel (no names, emails or IPs).
 
-## Files
+## Project layout
 
-| File | What it is |
+| Path | What it is |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | The site |
-| `config.js` | Supabase project URL and public anon key (safe to publish) |
-| `supabase/migrations/` | The whole database: tables, security rules, functions, photo bucket |
-| `netlify.toml` | Netlify settings and security headers |
-| `img/` | Hero and example photos (public domain / CC0) |
+| `index.html`, `privacy.html`, `terms.html`, `404.html` | Pages |
+| `src/` | App code, one module per feature: `pets` (browse/paging), `swipe`, `chat`, `addpet`, `editpet`, `auth`, `photos` (HEIC/PDF conversion, thumbnails), `location` (postcodes), `analytics`, `pwa`, `native`, `styles.css` |
+| `public/` | Static files copied as-is: images, icons, `sw.js` (offline), `manifest.webmanifest`, `robots.txt`, `sitemap.xml` |
+| `supabase/migrations/` | The whole database, in order (tables, rules, functions, storage) |
+| `supabase/seed/au_localities.sql` | 18,559 Australian suburbs / 3,170 postcodes with coordinates (GeoNames, CC BY 4.0) |
+| `android/`, `ios/`, `capacitor.config.json`, `assets/` | Native apps and their icon/splash artwork |
+| `tests/` | Browser tests (`e2e/`), database rule tests (`sql/`), sample HEIC/PDF photos |
+| `.github/workflows/ci.yml` | Runs all tests and builds the Android and iPhone apps on every push |
+
+## Developing
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 (uses the live Supabase unless VITE_SUPABASE_URL is set)
+npm run build      # production build in dist/ (Netlify runs this)
+```
+
+Netlify builds automatically on every push to `main` (`npm ci && npm run build`, publishes `dist/`).
+
+## Tests
+
+- **Database rules** (58 checks; everything runs in a transaction that's undone): `npm run test:sql`
+- **Browser tests** (guest browsing by postcode and paging, sign-up, HEIC+PDF photos, postcode → suburb, nearest-first deck, match → chat, no emails shown, account deletion): `npm run build && npm test`
+
+Both need a database: `DATABASE_URL=postgresql://…` (a local Supabase: `supabase start`), or `SUPABASE_PROJECT_REF` plus a Supabase access token. Test accounts always use `@fetchmymatch.test` and are deleted afterwards.
+**GitHub Actions runs everything against a throwaway Supabase on every push**, and builds a test Android APK (download it from the run's *Artifacts*).
 
 ## Supabase project
 
-The database lives in the Supabase project **FetchMyMatch** (`dzlqsgpjwrajtcqoyiwk`). The migration in `supabase/migrations/` has already been applied. If Supabase's GitHub integration is connected to this repository, new migration files are applied automatically; otherwise paste them into **SQL Editor → Run** (each one is safe to run more than once).
+Project **FetchMyMatch** (`dzlqsgpjwrajtcqoyiwk`). Migrations are applied (also automatically by Supabase's GitHub integration when connected). Load the postcode seed once in a new project: paste `supabase/seed/au_localities.sql` into the SQL Editor.
 
-Login settings (Authentication): email + password on, **email confirmation off** (instant sign-up: Supabase's built-in email service only sends 2 emails an hour, which blocked sign-ups), anonymous sign-ins off, minimum password length 8. Once a proper email sender (SMTP) is set up, confirmation can be turned back on under Authentication → Sign In / Providers → Email → Confirm email. **Site URL** and **Redirect URLs** must be your live Netlify address, or confirmation and reset links won't come back to the site.
+Login settings: email + password, **instant sign-up (email confirmation off**, because Supabase's built-in email sends only 2 messages an hour), anonymous sign-ins off, 8-character passwords. Site URL and redirect: `https://fetchmymatch.netlify.app`.
 
 ## Day-to-day
 
-- **Everyone who signed up:** SQL Editor → `select * from signups;` (pets, owners' emails, report counts).
-- **Reports:** Table Editor → `reports`. To un-hide a pet after review: `update pets set hidden = false where id = '…';`
-- **Remove a pet or a person:** Table Editor → `pets`, or Authentication → Users → delete. Everything attached is deleted with it (photos files: Storage → pet-photos).
-- **Matches:** Table Editor → `matches`. Messages: Table Editor → `messages`.
-- **Chat reports:** SQL Editor → `select * from chat_report_review;` (includes a copy of the conversation).
+- **Sign-ups:** SQL Editor → `select * from signups;`
+- **Funnel:** `select * from funnel;` (people reaching each step in the last 30 days: visit → swipe → sign-up → pet → like → match → message)
+- **Reports:** Table Editor → `reports`; chats: `select * from chat_report_review;`. Un-hide a pet: `update pets set hidden = false where id = '…';`
+- **Remove a person:** Authentication → Users → delete (everything attached is deleted).
 
-## Before you promote the site
+## App stores
 
-- **Email sending.** Supabase's built-in email sends only 2 messages per hour, which still limits **password-reset** emails. Set up your own sender (e.g. Resend, Postmark or SendGrid) under **Authentication → Emails → SMTP Settings** once the custom domain is live.
-- **CAPTCHA** against bots: Authentication → Attack Protection.
-- **Privacy policy and terms**: you collect emails and photos from the public.
-- Limits you can change in the migrations: 5 pets per account, 6 photos per pet, 300 swipes per pet per day, 3 reports to auto-hide, 30 chat messages per minute.
+The apps load the same code as the website, bundled inside the app. Every change: `npm run app:sync` (build + copy into both apps).
 
-## Third-party code loaded in the browser
+### Google Play (Android)
+1. Create a **Google Play developer account** (one-off US$25) at play.google.com/console.
+2. Create an **upload key** once, on your computer (keep the file and passwords safe; you need them for every update):
+   `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+3. In GitHub → repo **Settings → Secrets and variables → Actions**, add `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
+4. Each push now builds a signed **`.aab`**: GitHub → **Actions** → latest run → *Artifacts* → `android-app`.
+5. In Play Console: create the app "Fetch my Match", fill in the store listing, content rating, **Data safety** (email, name, photos, messages; data can be deleted in-app) and privacy policy (`/privacy`), then upload the `.aab` to **Internal testing** first, then Production.
 
-- `@supabase/supabase-js` 2.45.4 (MIT)
-- `pdfjs-dist` 3.11.174 (Apache-2.0), only when someone adds a PDF
-- `heic-to` 1.6.7 (LGPL-3.0, unmodified, CSP-safe build), only when a browser can't open HEIC itself
-
-## SEO
-
-- Title, description, canonical URL, Open Graph and Twitter tags, share image (`img/og-image.jpg`, 1200×630).
-- Structured data (JSON-LD): WebSite, Organization, WebApplication, FAQPage.
-- `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, app icons, FAQ section, `/privacy`, `/terms`, `404.html`.
-- **When the custom domain goes live**, replace `https://fetchmymatch.netlify.app` with the new address in `index.html`, `privacy.html`, `terms.html`, `404.html`, `robots.txt` and `sitemap.xml`, and add the new address to Supabase → Authentication → URL Configuration.
+### App Store (iPhone)
+1. Join the **Apple Developer Program** (US$99/year) at developer.apple.com.
+2. On a **Mac with Xcode**: `npm install`, then `npm run app:ios`. In Xcode, select the **App** target → *Signing & Capabilities* → choose your Team (bundle ID `com.fetchmymatch.app`).
+3. **Product → Archive → Distribute App → App Store Connect**, then submit in App Store Connect with screenshots, the privacy policy URL and a test account for the reviewer.
+4. Apple's rules for apps with user content are covered: account deletion in the app, report and block, hiding reported content. They also require a **contact address for reports**: add one to the Privacy and Terms pages before submitting.
