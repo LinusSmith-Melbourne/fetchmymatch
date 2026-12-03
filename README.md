@@ -27,7 +27,7 @@ The matchmaking site for pets who love to play. A static site (HTML, CSS, JS) on
 
 The database lives in the Supabase project **FetchMyMatch** (`dzlqsgpjwrajtcqoyiwk`). The migration in `supabase/migrations/` has already been applied. If Supabase's GitHub integration is connected to this repository, new migration files are applied automatically; otherwise paste them into **SQL Editor → Run** (each one is safe to run more than once).
 
-Login settings (Authentication): email + password on, email confirmation on, anonymous sign-ins off, minimum password length 8. **Site URL** and **Redirect URLs** must be your live Netlify address, or confirmation and reset links won't come back to the site.
+Login settings (Authentication): email + password on, **email confirmation off** (instant sign-up: Supabase's built-in email service only sends 2 emails an hour, which blocked sign-ups), anonymous sign-ins off, minimum password length 8. Once a proper email sender (SMTP) is set up, confirmation can be turned back on under Authentication → Sign In / Providers → Email → Confirm email. **Site URL** and **Redirect URLs** must be your live Netlify address, or confirmation and reset links won't come back to the site.
 
 ## Day-to-day
 
@@ -39,7 +39,7 @@ Login settings (Authentication): email + password on, email confirmation on, ano
 
 ## Before you promote the site
 
-- **Email sending.** Supabase's built-in email sends only a few messages per hour, for testing. Set up your own sender (e.g. Resend, Postmark or SendGrid) under **Authentication → Emails → SMTP Settings** before launch, or sign-ups will stall waiting for confirmation emails.
+- **Email sending.** Supabase's built-in email sends only 2 messages per hour, which still limits **password-reset** emails. Set up your own sender (e.g. Resend, Postmark or SendGrid) under **Authentication → Emails → SMTP Settings** once the custom domain is live.
 - **CAPTCHA** against bots: Authentication → Attack Protection.
 - **Privacy policy and terms**: you collect emails and photos from the public.
 - Limits you can change in the migrations: 5 pets per account, 6 photos per pet, 300 swipes per pet per day, 3 reports to auto-hide, 30 chat messages per minute.
