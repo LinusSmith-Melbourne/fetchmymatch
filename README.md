@@ -9,7 +9,7 @@ The matchmaking site for pets who love to play. A static site (HTML, CSS, JS) on
 - **Add a pet** in four steps, with **up to 6 photos** (first photo is the cover), personality, bio, what they're looking for and neighborhood. Photos can be **JPG, PNG, HEIC/HEIF (iPhone) or PDF**; everything is converted to JPG in the browser (a PDF's first page becomes the photo).
 - **My pets**: edit details, add, remove or reorder photos, delete a pet. Up to 5 pets per account.
 - **Swipe** as your pet through pets looking for the same things, nearest neighborhood first (drag, buttons or arrow keys; tap a photo to see the next one).
-- **Matches and chat**: when two pets like each other, their owners get a private live chat (**Messages**, with unread badges). The other owner's first name and email are under Options. Unmatching or blocking closes the chat for both.
+- **Matches and chat**: when two pets like each other, their owners get a private live chat (**Messages**, with unread badges). Owners never see each other's email addresses: they talk only through the built-in chat. Unmatching or blocking closes the chat for both.
 - **Report a chat**: saves a copy of the conversation for you to review, and can block the other owner.
 - **Safety**: report a pet and/or block its owner. A pet reported by 3 different people is hidden until you review it.
 

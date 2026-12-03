@@ -39,7 +39,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Fetch my Match", "url": "https://fetchmymatch.netlify.app/", "description": "Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.", "inLanguage": "en"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Fetch my Match", "url": "https://fetchmymatch.netlify.app/", "logo": "https://fetchmymatch.netlify.app/img/icon-512.png"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Fetch my Match", "url": "https://fetchmymatch.netlify.app/", "applicationCategory": "LifestyleApplication", "operatingSystem": "Any (web browser)", "description": "Find your pet a playmate, walk buddy or sweetheart nearby. Swipe through local dogs, cats and more, match, and chat with their owners. Free to join.", "image": "https://fetchmymatch.netlify.app/img/og-image.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Fetch my Match?", "acceptedAnswer": {"@type": "Answer", "text": "Fetch my Match is a free matchmaking site for pets. Owners add their pet, swipe through pets nearby, and when two pets like each other, their owners can chat and plan a meetup."}}, {"@type": "Question", "name": "Is Fetch my Match free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Creating an account, adding up to 5 pets with 6 photos each, swiping, matching and chatting are all free."}}, {"@type": "Question", "name": "Which pets can join?", "acceptedAnswer": {"@type": "Answer", "text": "Dogs, cats, rabbits, birds and other pets. Each pet says what it's looking for: playmates, lovers or walk buddies."}}, {"@type": "Question", "name": "How do matches work?", "acceptedAnswer": {"@type": "Answer", "text": "Swipe right to like a pet and left to pass. If the other pet's owner likes your pet too, it's a match and a private chat opens for the two of you."}}, {"@type": "Question", "name": "Who can see my email?", "acceptedAnswer": {"@type": "Answer", "text": "Only owners your pet has matched with. Your email is never shown on the site, and you can unmatch, block or report anyone at any time."}}, {"@type": "Question", "name": "Which photo formats can I upload?", "acceptedAnswer": {"@type": "Answer", "text": "JPG, PNG, HEIC (iPhone photos) and PDF. Photos are resized automatically, and a PDF's first page becomes the photo."}}, {"@type": "Question", "name": "How do I stay safe at a meetup?", "acceptedAnswer": {"@type": "Answer", "text": "Meet somewhere public, like a park, check that both pets are vaccinated, and keep pets on a lead until they're comfortable. Report anything that feels wrong."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Fetch my Match?", "acceptedAnswer": {"@type": "Answer", "text": "Fetch my Match is a free matchmaking site for pets. Owners add their pet, swipe through pets nearby, and when two pets like each other, their owners can chat and plan a meetup."}}, {"@type": "Question", "name": "Is Fetch my Match free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Creating an account, adding up to 5 pets with 6 photos each, swiping, matching and chatting are all free."}}, {"@type": "Question", "name": "Which pets can join?", "acceptedAnswer": {"@type": "Answer", "text": "Dogs, cats, rabbits, birds and other pets. Each pet says what it's looking for: playmates, lovers or walk buddies."}}, {"@type": "Question", "name": "How do matches work?", "acceptedAnswer": {"@type": "Answer", "text": "Swipe right to like a pet and left to pass. If the other pet's owner likes your pet too, it's a match and a private chat opens for the two of you."}}, {"@type": "Question", "name": "Who can see my email?", "acceptedAnswer": {"@type": "Answer", "text": "Nobody. Your email is never shown to other owners, not even your matches. Matched owners talk only through the private chat on Fetch my Match, and you can unmatch, block or report anyone at any time."}}, {"@type": "Question", "name": "Which photo formats can I upload?", "acceptedAnswer": {"@type": "Answer", "text": "JPG, PNG, HEIC (iPhone photos) and PDF. Photos are resized automatically, and a PDF's first page becomes the photo."}}, {"@type": "Question", "name": "How do I stay safe at a meetup?", "acceptedAnswer": {"@type": "Answer", "text": "Meet somewhere public, like a park, check that both pets are vaccinated, and keep pets on a lead until they're comfortable. Report anything that feels wrong."}}]}</script>
 </head>
 <body>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -132,7 +132,7 @@
       </details>
       <details>
         <summary>Who can see my email?</summary>
-        <p>Only owners your pet has matched with. Your email is never shown on the site, and you can unmatch, block or report anyone at any time.</p>
+        <p>Nobody. Your email is never shown to other owners, not even your matches. Matched owners talk only through the private chat on Fetch my Match, and you can unmatch, block or report anyone at any time.</p>
       </details>
       <details>
         <summary>Which photo formats can I upload?</summary>
@@ -180,7 +180,7 @@
     <label for="auth-name" id="auth-name-wrap">Your first name <span class="hint">Shown to owners you match with</span><input type="text" id="auth-name" maxlength="40" autocomplete="given-name" placeholder="Sam"></label>
     <label for="auth-email">Email<input type="email" id="auth-email" maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
     <label for="auth-password" id="auth-password-wrap">Password <span class="hint" id="auth-pw-hint">At least 8 characters</span><input type="password" id="auth-password" minlength="8" autocomplete="new-password"></label>
-    <p class="fine" id="auth-terms">By creating an account you agree that your email is shared only with owners whose pet matches yours.</p>
+    <p class="fine" id="auth-terms">Your email stays private: other owners never see it. You chat with matches only inside Fetch my Match.</p>
     <p class="err" id="auth-err" role="alert" hidden></p>
     <p class="ok" id="auth-ok" role="status" hidden></p>
     <button type="submit" class="btn btn-red" id="auth-submit">Create account</button>
@@ -238,7 +238,7 @@
 
     <div class="step stack" data-step="4" hidden>
       <div class="preview-wrap"><div id="card-preview" class="preview"></div></div>
-      <p class="fine">Owners you match with see your first name and email so you can plan a meetup. Nothing else about you is shown.</p>
+      <p class="fine">Owners you match with see your pet's card and your first name, and chat with you here. Your email is never shared.</p>
     </div>
 
     <div class="step stack" data-step="5" hidden>

@@ -1186,24 +1186,6 @@
   state.chat = null;          // { id, row, msgs: [], seen: {}, channel }
   state.inbox = null;         // realtime channel for unread badges
 
-  function contactBlock(email, owner, petName) {
-    var box = el("div", "contact-row");
-    if (!email) { box.appendChild(el("span", "hint", petName + "'s owner can't be reached right now.")); return box; }
-    if (owner) box.appendChild(el("span", "owner", owner + " ·"));
-    var addr = el("span", "email", email);
-    box.appendChild(addr);
-    var copy = button("btn btn-white btn-small", "Copy email", function () {
-      var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy email"; }, 1600); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(email).then(done, function () { selectText(addr); });
-      else selectText(addr);
-    });
-    box.appendChild(copy);
-    return box;
-  }
-  function selectText(node) {
-    var r = document.createRange(); r.selectNodeContents(node);
-    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  }
   function convoPet(row) {
     return { name: row.their_pet_name, breed: row.their_breed, photos: row.their_photo_path ? [{ path: row.their_photo_path }] : [] };
   }
@@ -1286,9 +1268,7 @@
     ph.appendChild(photoEl(convoPet(row), 0, 0, "thumb"));
     $("chat-title").textContent = clean(row.their_pet_name, 40);
     $("chat-sub").textContent = [clean(row.their_owner_name, 40), "matched with " + clean(row.my_pet_name, 40)].filter(Boolean).join(" · ");
-    var contact = $("chat-contact");
-    contact.textContent = "";
-    contact.appendChild(contactBlock(clean(row.their_email, 120), clean(row.their_owner_name, 40), clean(row.their_pet_name, 40)));
+    $("chat-contact").textContent = "Keep your conversation here. For everyone's safety, Fetch my Match never shares email addresses or other contact details.";
     $("chat-menu").hidden = true;
     $("chat-options").setAttribute("aria-expanded", "false");
     var un = $("chat-unmatch");
@@ -1338,7 +1318,7 @@
     log.textContent = "";
     var msgs = state.chat.msgs;
     if (!msgs.length) {
-      log.appendChild(el("p", "chat-empty", "You matched! Say hi to " + clean(state.chat.row.their_pet_name, 40) + "'s owner and plan a meetup somewhere public."));
+      log.appendChild(el("p", "chat-empty", "You matched! Say hi to " + clean(state.chat.row.their_pet_name, 40) + "'s owner here and plan a meetup somewhere public."));
       return;
     }
     var lastDay = "";
