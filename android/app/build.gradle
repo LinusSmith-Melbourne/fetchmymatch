@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+// Play Store version number: GitHub Actions passes the run number; local builds use 1.
+def appVersionCode = System.getenv("APP_VERSION_CODE") ? Integer.parseInt(System.getenv("APP_VERSION_CODE")) : 1
+
 android {
     namespace = "com.fetchmymatch.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,7 +10,7 @@ android {
         applicationId "com.fetchmymatch.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("APP_VERSION_CODE") ?: "1").toInteger()
+        versionCode appVersionCode
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

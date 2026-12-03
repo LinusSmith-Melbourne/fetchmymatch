@@ -54,8 +54,8 @@ async function fromImage(file) {
 
 async function fromPdf(file) {
   const [pdfjs, worker] = await Promise.all([
-    import("pdfjs-dist/legacy/build/pdf.js"),
-    import("pdfjs-dist/legacy/build/pdf.worker.min.js?url")
+    import("pdfjs-dist/legacy/build/pdf.mjs"),
+    import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")
   ]);
   const lib = pdfjs.default && pdfjs.default.getDocument ? pdfjs.default : pdfjs;
   lib.GlobalWorkerOptions.workerSrc = worker.default;
