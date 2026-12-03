@@ -91,6 +91,12 @@
     if (/Failed to fetch|NetworkError|network/i.test(m)) return "We couldn't reach Fetch my Match. Check your connection and try again.";
     return fallback;
   }
+  /* "6" -> "6 years", "1" -> "1 year"; anything else ("8 months", "2 yrs") stays as typed */
+  function formatAge(a) {
+    var t = clean(a, 20);
+    if (/^\d+([.,]\d+)?$/.test(t)) return t + (parseFloat(t.replace(",", ".")) === 1 ? " year" : " years");
+    return t;
+  }
   function needDb() { if (!state.sb) { toast(NOT_READY); return false; } return true; }
 
   /* ═════════ PHOTO CONVERSION ═════════
@@ -585,7 +591,7 @@
       id: "preview", owner_id: uid(),
       name: clean($("pet-name").value, 40) || "Your pet",
       species: SPECIES.indexOf(sp) >= 0 ? sp : "Other",
-      breed: clean($("pet-breed").value, 40), age: clean($("pet-age").value, 20),
+      breed: clean($("pet-breed").value, 40), age: formatAge($("pet-age").value),
       tag: clean($("pet-tag").value, 30), bio: clean($("pet-bio").value, 300),
       looking: looksOf(addForm, "look"), area: clean($("pet-area").value, 40),
       photos: state.newPhotos.map(function (p) { return { src: p.src }; })
@@ -730,7 +736,7 @@
     btn.disabled = true;
     state.sb.from("pets").update({
       name: name, species: SPECIES.indexOf(sp) >= 0 ? sp : "Other",
-      breed: clean($("e-breed").value, 40) || null, age: clean($("e-age").value, 20) || null,
+      breed: clean($("e-breed").value, 40) || null, age: formatAge($("e-age").value) || null,
       tag: clean($("e-tag").value, 30) || null, bio: clean($("e-bio").value, 300) || null,
       looking: looks, area: clean($("e-area").value, 40) || null
     }).eq("id", state.editing).then(function (r) {
@@ -839,7 +845,7 @@
     var b = el("div", "card-body");
     if (!opts.preview && uid() && p.owner_id === uid()) b.appendChild(el("span", "mine", "Your pet"));
     b.appendChild(el("strong", null, p.name));
-    var meta = [p.breed || p.species, p.age].filter(Boolean).join(" · ");
+    var meta = [p.breed || p.species, formatAge(p.age)].filter(Boolean).join(" · ");
     if (meta) b.appendChild(el("span", "meta", meta));
     if (p.area) b.appendChild(el("span", "meta", p.area));
     var tags = el("div", "tags");
