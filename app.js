@@ -81,7 +81,10 @@
     if (/Email not confirmed/i.test(m)) return "Confirm your email first: click the link we sent you, then log in.";
     if (/already registered|already been registered/i.test(m)) return "There's already an account with that email. Log in instead.";
     if (/Password should be|password.*(short|characters)/i.test(m)) return "Use a password with at least 8 characters.";
-    if (/rate limit|too many|over_email_send_rate_limit|429/i.test(m)) return "Too many attempts right now. Wait a few minutes and try again.";
+    if ((err && err.code === "over_email_send_rate_limit") || /email rate limit/i.test(m))
+      return "Lots of people are joining right now, so we can't send your confirmation email yet. Please try again in a few minutes.";
+    if (/rate limit|too many|over_request_rate_limit|429/i.test(m) || (err && err.status === 429))
+      return "Fetch my Match is very busy right now. Please wait a moment and try again.";
     if (/Daily swipe limit/i.test(m)) return "That's your swipes for today. Come back tomorrow!";
     if (/not available/i.test(m)) return "That pet isn't on Fetch my Match any more.";
     if (/size|payload|too large/i.test(m)) return "That photo is too big. Pick a smaller one.";
@@ -309,17 +312,40 @@
     btn.textContent = "One moment…";
     var redirect = location.origin + "/";
     var p;
+    // Retry once, quietly, when Supabase reports a short-lived busy limit.
+    function busyRetry(call) {
+      return call().then(function (r) {
+        var e = r && r.error;
+        var emailLimit = e && (e.code === "over_email_send_rate_limit" || /email rate limit/i.test(e.message || ""));
+        var busy = e && !emailLimit && (e.status === 429 || /rate limit|too many/i.test(e.message || ""));
+        if (!busy) return r;
+        btn.textContent = "Busy, trying again…";
+        return new Promise(function (res) { setTimeout(res, 2500 + Math.random() * 1500); }).then(call);
+      });
+    }
     if (state.authMode === "signup") {
-      p = state.sb.auth.signUp({ email: email, password: pw, options: { data: { display_name: name }, emailRedirectTo: redirect } })
+      p = busyRetry(function () {
+        return state.sb.auth.signUp({ email: email, password: pw, options: { data: { display_name: name }, emailRedirectTo: redirect } });
+      })
         .then(function (r) {
           if (r.error) throw r.error;
-          if (r.data.session) return; // email confirmation is off: signed in already
+          var u = r.data && r.data.user;
+          if (u && Array.isArray(u.identities) && u.identities.length === 0) {
+            // That email already has an account: switch to logging in, keep what they typed.
+            setAuthMode("login");
+            $("auth-email").value = email;
+            setMsg("auth-ok", "You already have an account with " + email + ". Enter your password to log in.");
+            $("auth-password").focus();
+            return;
+          }
+          if (r.data.session) { state.afterAuth = state.afterAuth || "addpet"; return; } // signed in straight away
           store("fmm-next", state.afterAuth || "addpet");
           setMsg("auth-ok", "Almost there! We sent a confirmation link to " + email + ". Open it on this device, and you'll come straight back here to add your pet.");
           $("auth-submit").hidden = true;
         });
     } else if (state.authMode === "login") {
-      p = state.sb.auth.signInWithPassword({ email: email, password: pw }).then(function (r) { if (r.error) throw r.error; });
+      p = busyRetry(function () { return state.sb.auth.signInWithPassword({ email: email, password: pw }); })
+        .then(function (r) { if (r.error) throw r.error; });
     } else {
       p = state.sb.auth.resetPasswordForEmail(email, { redirectTo: redirect }).then(function (r) {
         if (r.error) throw r.error;
@@ -327,7 +353,16 @@
         $("auth-submit").hidden = true;
       });
     }
-    p.catch(function (err) { setMsg("auth-err", friendly(err, "Something went wrong. Please try again.")); })
+    p.catch(function (err) {
+      if (state.authMode === "signup" && /already registered|already been registered|user_already_exists/i.test((err && (err.message || err.code)) || "")) {
+        setAuthMode("login");
+        $("auth-email").value = email;
+        setMsg("auth-ok", "You already have an account with " + email + ". Enter your password to log in.");
+        $("auth-password").focus();
+        return;
+      }
+      setMsg("auth-err", friendly(err, "Something went wrong. Please try again."));
+    })
       .then(function () { btn.disabled = false; btn.textContent = label; });
   });
 
