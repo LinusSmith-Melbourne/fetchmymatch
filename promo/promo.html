@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fetch my Match promos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Rubik:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+:root{--paper:#FFF6E0;--ink:#1B1B1F;--red:#D93A2B;--blue:#3D8BFF;--sun:#FFC94A;--t2:#9CC8FF;--t3:#FFB3A7;--t4:#B9E6A2}
+*{box-sizing:border-box}
+html,body{margin:0;width:540px;height:960px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+#stage{position:relative;width:540px;height:960px;overflow:hidden;background:var(--paper)}
+.a{position:absolute;left:0;top:0;will-change:transform,opacity}
+.d{font-family:Rubik,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.03em;line-height:.92;text-align:center;white-space:nowrap}
+.red{color:var(--red)}
+.logo{font-family:Rubik,sans-serif;font-weight:900;background:var(--ink);color:var(--paper);padding:6px 16px;border-radius:14px;white-space:nowrap}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);overflow:hidden}
+.ph{background-size:cover;border-bottom:3px solid var(--ink)}
+.cb{padding:12px 16px 16px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.cb b{font-family:Rubik,sans-serif;font-weight:800;font-size:28px;line-height:1}
+.cb span{font-weight:600;font-size:15px;color:#4A4740}
+.tag{display:inline-block;border:2.5px solid var(--ink);border-radius:9px;padding:3px 10px;font-weight:700;font-size:14px;margin-top:4px;white-space:nowrap}
+.pol{border:3px solid var(--ink);border-radius:26px;box-shadow:9px 9px 0 var(--ink);background-size:cover}
+.sticker{font-family:Rubik,sans-serif;font-weight:800;border:3px solid var(--ink);border-radius:14px;padding:8px 16px;white-space:nowrap}
+.btn{font-family:Rubik,sans-serif;font-weight:800;font-size:26px;padding:16px 34px;border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);white-space:nowrap}
+.stamp{font-family:Rubik,sans-serif;font-weight:900;font-size:40px;border:5px solid currentColor;border-radius:14px;padding:4px 16px;background:rgba(255,255,255,.85)}
+.cap{font-weight:700;font-size:24px;text-align:center;line-height:1.25}
+.bubble{max-width:290px;padding:12px 16px;border:3px solid var(--ink);border-radius:20px;font-weight:600;font-size:18px;line-height:1.3}
+.row{display:flex;align-items:center;gap:14px;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);padding:10px 14px 10px 10px;width:440px}
+.row .th{width:76px;height:76px;border-radius:14px;border:3px solid var(--ink);background-size:cover;flex:none}
+.row .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.row .tx b{font-family:Rubik,sans-serif;font-weight:800;font-size:24px;line-height:1}
+.row .tx span{font-weight:600;font-size:14px;color:#4A4740}
+.km{font-family:Rubik,sans-serif;font-weight:800;font-size:20px;background:var(--ink);color:var(--paper);border-radius:10px;padding:6px 10px;white-space:nowrap}
+.chip{font-weight:700;font-size:17px;border:3px solid var(--ink);border-radius:999px;padding:7px 16px;background:#fff;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--paper)}
+.full{width:540px;height:960px;background-size:cover}
+svg{display:block}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const W=540,H=960,CX=270,CY=480;
+const C={paper:'#FFF6E0',ink:'#1B1B1F',red:'#D93A2B',blue:'#3D8BFF',sun:'#FFC94A',t2:'#9CC8FF',t3:'#FFB3A7',t4:'#B9E6A2',white:'#FFFFFF'};
+const stage=document.getElementById('stage');
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const p=(t,a,b)=>clamp((t-a)/(b-a));
+const lerp=(a,b,x)=>a+(b-a)*x;
+const E={
+  out:x=>1-Math.pow(1-x,3),
+  in:x=>x*x*x,
+  io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
+  back:x=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)},
+  el:x=>x===0?0:x===1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*(2*Math.PI/3))+1
+};
+function S(el,o={}){const{x=CX,y=CY,s=1,r=0,a=1,sx,sy}=o;el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r}deg) scale(${sx??s},${sy??s})`;el.style.opacity=a;}
+function mk(html,parent=stage){const d=document.createElement('div');d.className='a';d.innerHTML=html;parent.appendChild(d);S(d,{a:0});return d;}
+function box(style,parent=stage){const d=document.createElement('div');d.className='a';d.style.cssText+=style;parent.appendChild(d);S(d,{a:0});return d;}
+// pop in with overshoot, optional exit
+function pop(el,t,a,o={}){const k=E.back(p(t,a,a+(o.d||.45)));let out=o.out!=null?E.in(p(t,o.out,o.out+.3)):0;S(el,{x:o.x??CX,y:(o.y??CY)-out*(o.oy||0),r:o.r||0,s:(o.s||1)*k*(1-out*(o.os??1)),a:p(t,a,a+.12)*(1-out)});}
+// slide in from offset
+function slide(el,t,a,o={}){const k=E.out(p(t,a,a+(o.d||.5)));let out=o.out!=null?E.in(p(t,o.out,o.out+(o.od||.35))):0;S(el,{x:(o.x??CX)+(1-k)*(o.fx||0)+out*(o.tx||0),y:(o.y??CY)+(1-k)*(o.fy||0)+out*(o.ty||0),r:(o.r||0)+(1-k)*(o.fr||0)+out*(o.tr||0),s:o.s||1,a:(o.fade===false?1:Math.min(1,p(t,a,a+.15)))*(o.outfade===false?1:1-out)});}
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+
+const PETS={
+ noodle:{img:'img/noodle.jpg',pos:'70% 60%',name:'Noodle',meta:'Dachshund · 2 years',tag:'Zoomies expert',c:C.sun},
+ olive:{img:'img/olive.jpg',pos:'center 35%',name:'Olive',meta:'Tabby cat · 5 years',tag:'Sunbeam enjoyer',c:C.t2},
+ tank:{img:'img/tank.jpg',pos:'30% 35%',name:'Tank',meta:'Pit mix · 4 years',tag:'Gentle giant',c:C.t3},
+ pip:{img:'img/pip.jpg',pos:'40% 55%',name:'Pip',meta:'Holland Lop · 1 year',tag:'Professional hopper',c:C.t4},
+ sunny:{img:'img/hero.jpg',pos:'60% 40%',name:'Sunny',meta:'Mixed breed · 3 years',tag:'Fetch champion',c:C.sun}
+};
+const bgi=pt=>`background-image:url(${pt.img});background-position:${pt.pos}`;
+const cardH=(pt,w=320)=>`<div class="card" style="width:${w}px"><div class="ph" style="height:${Math.round(w*1.08)}px;${bgi(pt)}"></div><div class="cb"><b>${pt.name}</b><span>${pt.meta}</span><span class="tag" style="background:${pt.c};color:${C.ink}">${pt.tag}</span></div></div>`;
+const polH=(pt,w=260,h)=>`<div class="pol" style="width:${w}px;height:${h||Math.round(w*1.25)}px;${bgi(pt)}"></div>`;
+const circH=(pt,d=170)=>`<div class="pol" style="width:${d}px;height:${d}px;border-radius:50%;box-shadow:6px 6px 0 ${C.ink};${bgi(pt)}"></div>`;
+const heartSVG=(sz=60,fill=C.red)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"><path d="M12 21.2s-7.6-4.6-10.1-9.4C.3 8.6 2.1 4.4 6 4c2.3-.2 4.1 1 6 3.2C13.9 5 15.7 3.8 18 4c3.9.4 5.7 4.6 4.1 7.8C19.6 16.6 12 21.2 12 21.2z" fill="${fill}" stroke="${C.ink}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const pawSVG=(sz=60,fill=C.ink)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill}"><ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5" cy="10.5" rx="2.2" ry="2.8"/><ellipse cx="9.2" cy="6.2" rx="2.2" ry="2.9"/><ellipse cx="14.8" cy="6.2" rx="2.2" ry="2.9"/><ellipse cx="19" cy="10.5" rx="2.2" ry="2.8"/></svg>`;
+const xSVG=(sz=40)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/></svg>`;
+const checkSVG=(sz=30)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const roundBtn=(inner,bg)=>`<div style="width:84px;height:84px;border-radius:50%;background:${bg};border:3px solid ${C.ink};box-shadow:5px 5px 0 ${C.ink};display:flex;align-items:center;justify-content:center">${inner}</div>`;
+
+// full-screen colour layer
+function layer(color,z){const d=box(`width:${W}px;height:${H}px;background:${color}`);if(z!=null)d.style.zIndex=z;return d;}
+// circle wipe
+function circ(color){return box(`width:2400px;height:2400px;border-radius:50%;background:${color}`);}
+
+// burst of hearts/paws from a point
+function burst(n,kind='heart',colors=[C.red,C.t3,C.sun]){const parts=[];for(let i=0;i<n;i++){const ang=rnd()*Math.PI*2,dist=150+rnd()*230,sz=26+rnd()*34,col=colors[i%colors.length];const el=mk(kind==='heart'?heartSVG(sz,col):pawSVG(sz,col));parts.push({el,ang,dist,rot:(rnd()-.5)*120,delay:rnd()*.15});}
+ return(t,a,x=CX,y=CY)=>{for(const q of parts){const k=p(t,a+q.delay,a+q.delay+1.3);if(k<=0||k>=1){q.el.style.opacity=0;continue}const m=E.out(k);S(q.el,{x:x+Math.cos(q.ang)*q.dist*m,y:y+Math.sin(q.ang)*q.dist*m+k*k*80,r:q.rot*m,s:Math.min(1,k*6),a:1-p(k,.6,1)});}};}
+
+// shared end card
+function endCard(start,tagline,petA='sunny',petB='olive'){
+ const c=circ(C.sun);c.style.zIndex=50;
+ const pa=mk(polH(PETS[petA],170)),pb=mk(polH(PETS[petB],170));[pa,pb].forEach(e=>e.style.zIndex=51);
+ const lg=mk(`<div class="logo" style="font-size:54px;padding:10px 26px;border-radius:20px">Fetch my Match</div>`);
+ const tg=mk(`<div class="d" style="font-size:44px;white-space:normal;width:470px;text-wrap:balance">${tagline}</div>`);
+ const bt=mk(`<div class="btn" style="background:${C.red};color:#fff">Join the club, free</div>`);
+ const url=mk(`<div style="font-weight:800;font-size:24px;letter-spacing:.01em">fetchmymatch.netlify.app</div>`);
+ const pw=mk(pawSVG(46,C.ink));
+ [lg,tg,bt,url,pw].forEach(e=>e.style.zIndex=52);
+ return t=>{const u=t-start;if(u<0){[c,pa,pb,lg,tg,bt,url,pw].forEach(e=>e.style.opacity=0);return}
+  const k=E.io(p(u,0,.55));S(c,{x:CX,y:CY+200,s:k,a:1});
+  slide(pa,u,.35,{x:92,y:150,r:-10,fx:-260,fr:-30});
+  slide(pb,u,.45,{x:450,y:830,r:9,fx:260,fr:30});
+  pop(lg,u,.4,{y:330,r:-3});
+  slide(tg,u,.65,{y:470,fy:40});
+  const pulse=1+.04*Math.sin(Math.max(0,u-1.6)*7);
+  pop(bt,u,.9,{y:620,s:pulse,r:-1.5});
+  slide(url,u,1.1,{y:705,fy:20});
+  pop(pw,u,1.25,{x:440,y:178,r:18});};
+}
+function smallLogo(){return mk(`<div class="logo" style="font-size:24px">Fetch my Match</div>`);}
+
+const V={};
+
+/* 1 ─ Anthem: Swipe. Fetch. Match. */
+V[1]={dur:12,name:'swipe-fetch-match',build(){
+ const w=['Swipe.','Fetch.','Match.'].map((s,i)=>mk(`<div class="d ${i===1?'red':''}" style="font-size:118px">${s}</div>`));
+ const lg=smallLogo();
+ const order=['noodle','olive','tank','pip'];
+ const cards=order.map(k=>mk(cardH(PETS[k],330)));cards.forEach((c,i)=>c.style.zIndex=10-i);
+ const stamps=[['NOPE',C.ink,-1],['LIKE',C.red,1],['LIKE',C.red,1]].map(([s,col])=>mk(`<div class="stamp" style="color:${col}">${s}</div>`));stamps.forEach(s=>s.style.zIndex=20);
+ const bx=mk(roundBtn(xSVG(38),'#fff')),bh=mk(roundBtn(heartSVG(46),'#fff'));
+ const red=circ(C.red);red.style.zIndex=30;
+ const m1=mk(`<div class="d" style="font-size:84px;color:${C.paper}">It's a</div>`),m2=mk(`<div class="d" style="font-size:132px;color:${C.sun}">Match!</div>`);
+ const a=mk(circH(PETS.sunny,190)),b=mk(circH(PETS.pip,190));
+ const hc=mk(heartSVG(90,C.sun));
+ const cap=mk(`<div class="cap" style="color:${C.paper};width:440px">Sunny and Pip like each other.<br>Time to plan a playdate.</div>`);
+ [m1,m2,a,b,hc,cap].forEach(e=>e.style.zIndex=31);
+ const bu=burst(18,'heart',[C.sun,C.t3,C.paper]);
+ const end=endCard(8.6,'The matchmaking app for pets who love to play','sunny','pip');
+ return t=>{
+  w.forEach((e,i)=>{const a0=.15+i*.42;const k=p(t,a0,a0+.3);const out=E.in(p(t,2.1+i*.06,2.45+i*.06));S(e,{y:330+i*130-out*700,s:lerp(2.6,1,E.out(k)),r:[-3,2,-2][i],a:Math.min(1,k*3)});});
+  slide(lg,t,2.3,{y:70,fy:-80,r:-2});
+  const sw=[3.1,3.9,4.7];let gone=0;
+  cards.forEach((c,i)=>{
+   const enter=E.back(p(t,2.35+i*.08,2.85+i*.08));
+   if(i<3){const k=E.in(p(t,sw[i],sw[i]+.5));const dir=i===0?-1:1;gone+=E.io(p(t,sw[i]+.1,sw[i]+.5));
+    const pre=E.out(p(t,sw[i]-.35,sw[i]))*dir*30;
+    S(c,{x:CX+pre+dir*k*560,y:470-k*60+(1-enter)*900,r:dir*(k*28)+pre*.15,a:1});
+    S(stamps[i],{x:CX+pre+dir*k*560-dir*70,y:300-k*60,r:-dir*14,s:1,a:p(t,sw[i]-.3,sw[i]-.1)*(1-p(t,sw[i]+.4,sw[i]+.5))});}
+   else{S(c,{x:CX,y:470+(1-enter)*900,a:1});}
+  });
+  cards.forEach((c,i)=>{const depth=Math.max(0,i-gone);if(i>=Math.ceil(gone)||i===3){const k=E.back(p(t,2.35+i*.08,2.85+i*.08));if(i===3||t<sw[i]){S(c,{x:CX,y:470+depth*16+(1-k)*900,s:1-depth*.045,r:depth*1.2,a:1});}}});
+  const pressX=1-.12*Math.sin(Math.PI*p(t,3.05,3.35)),pressH=1-.12*(Math.sin(Math.PI*p(t,3.85,4.15))+Math.sin(Math.PI*p(t,4.65,4.95)));
+  slide(bx,t,2.7,{x:180,y:870,fy:160,s:pressX});slide(bh,t,2.8,{x:360,y:870,fy:160,s:pressH});
+  const kr=E.io(p(t,5.35,5.9));S(red,{x:360,y:870,s:kr,a:kr>0?1:0});
+  pop(m1,t,5.8,{y:170,r:-3});pop(m2,t,6.0,{y:280,r:2,d:.6});
+  slide(a,t,6.2,{x:175,y:520,fx:-400,r:-6});slide(b,t,6.2,{x:365,y:520,fx:400,r:6});
+  pop(hc,t,6.65,{y:520,s:1+.08*Math.sin(t*9)});bu(t,6.65,CX,520);
+  slide(cap,t,7.0,{y:720,fy:30});
+  end(t);
+ };}};
+
+/* 2 ─ Meet the club */
+V[2]={dur:13.6,name:'meet-the-club',build(){
+ const keys=['noodle','olive','tank','pip'];
+ const bgs=keys.map(k=>circ(PETS[k].c));
+ const hd=mk(`<div class="d" style="font-size:64px">Meet the club</div>`);hd.style.zIndex=5;
+ const items=keys.map((k,i)=>{const pt=PETS[k];const z=6+i;
+  const ph=mk(polH(pt,300));const nm=mk(`<div class="d" style="font-size:92px">${pt.name}</div>`);const mt=mk(`<div style="font-weight:700;font-size:24px">${pt.meta}</div>`);
+  const tg=mk(`<div class="sticker" style="background:${C.white};font-size:24px">${pt.tag}</div>`);[ph,nm,mt,tg].forEach(e=>e.style.zIndex=z);return{ph,nm,mt,tg};});
+ const fan=keys.map(k=>mk(polH(PETS[k],150)));fan.forEach(e=>e.style.zIndex=20);
+ const q=mk(`<div class="d" style="font-size:70px;white-space:normal;width:500px">Who's next?<br><span class="red">Your pet.</span></div>`);q.style.zIndex=20;
+ const fbg=circ(C.paper);fbg.style.zIndex=19;
+ const end=endCard(10.6,'Playmates, lovers and walk buddies nearby','noodle','tank');
+ return t=>{
+  pop(hd,t,.2,{y:110,r:-2});
+  items.forEach((it,i)=>{const a=1.0+i*2.2,o=a+2.0,dir=i%2?-1:1;
+   const k=E.io(p(t,a-.1,a+.5));S(bgs[i],{x:dir>0?W+100:-100,y:CY,s:k,a:k>0?1:0});
+   slide(it.ph,t,a,{y:430,fx:dir*600,fr:dir*30,r:dir*-4,d:.55,out:o,tx:-dir*650,tr:-dir*25,outfade:false});
+   pop(it.tg,t,a+.45,{x:dir>0?380:160,y:600,r:dir*-8,out:o,os:1});
+   slide(it.nm,t,a+.25,{y:715,fy:60,out:o,ty:40});
+   slide(it.mt,t,a+.4,{y:785,fy:40,out:o,ty:30});
+  });
+  const kf=E.io(p(t,9.6,10.0));S(fbg,{x:CX,y:H+200,s:kf,a:kf>0?1:0});
+  fan.forEach((e,i)=>slide(e,t,9.8+i*.08,{x:120+i*100,y:380+(i%2)*40,r:[-8,5,-4,9][i],fy:700,fr:30}));
+  pop(q,t,10.15,{y:670,r:-2});
+  end(t);
+ };}};
+
+/* 3 ─ It's a match */
+V[3]={dur:11.2,name:'its-a-match',build(){
+ const cap1=mk(`<div class="d" style="font-size:58px">Swipe right<br>on Tank…</div>`);
+ const cd=mk(cardH(PETS.tank,340));
+ const lk=mk(`<div class="stamp" style="color:${C.red}">LIKE</div>`);lk.style.zIndex=3;
+ const fg=mk(`<div style="width:64px;height:64px;border-radius:50%;background:rgba(27,27,31,.35);border:3px solid ${C.ink}"></div>`);fg.style.zIndex=4;
+ const cap2=mk(`<div class="d" style="font-size:52px;white-space:normal;width:480px">…and if Tank likes you back</div>`);
+ const red=circ(C.red);red.style.zIndex=10;
+ const m1=mk(`<div class="d" style="font-size:84px;color:${C.paper}">It's a</div>`),m2=mk(`<div class="d" style="font-size:132px;color:${C.sun}">Match!</div>`);
+ const a=mk(circH(PETS.sunny,200)),b=mk(circH(PETS.tank,200)),hc=mk(heartSVG(96,C.sun));
+ const cap=mk(`<div class="cap" style="color:${C.paper}">Sunny and Tank like each other.</div>`);
+ const sh=mk(`<div class="btn" style="background:${C.sun};color:${C.ink}">Say hi</div>`);
+ const bub=mk(`<div class="bubble" style="background:#fff">Hi! Park this weekend?</div>`);
+ [m1,m2,a,b,hc,cap,sh,bub].forEach(e=>e.style.zIndex=11);
+ const bu=burst(20,'heart',[C.sun,C.t3,C.paper]);
+ const end=endCard(8.2,'Swipe right. Fetch a friend.','sunny','tank');
+ return t=>{
+  slide(cap1,t,.2,{y:140,fy:-40,out:2.7,ty:-60});
+  const drag=E.io(p(t,1.5,2.3)),fly=E.in(p(t,2.4,2.85));
+  const x=CX+drag*70+fly*560,r=drag*7+fly*22;
+  const enter=E.back(p(t,.35,.85));S(cd,{x,y:520-fly*80,r,s:enter,a:p(t,.35,.45)});
+  S(lk,{x:x-90,y:330-fly*80,r:-14,a:p(t,1.8,2.1)*(t<3?1:0)});
+  S(fg,{x:x+40,y:560-fly*80,s:1-.15*p(t,1.3,1.5),a:p(t,1.1,1.3)*(1-p(t,2.4,2.55))});
+  slide(cap2,t,2.9,{y:480,fy:40,out:3.6,ty:-40});
+  const kr=E.io(p(t,3.6,4.1));S(red,{x:CX,y:CY,s:kr,a:kr>0?1:0});
+  pop(m1,t,4.0,{y:170,r:-3});pop(m2,t,4.2,{y:280,r:2,d:.6});
+  slide(a,t,4.4,{x:170,y:500,fx:-420,r:-6});slide(b,t,4.4,{x:370,y:500,fx:420,r:6});
+  pop(hc,t,4.85,{y:500,s:1+.08*Math.sin(t*9)});bu(t,4.85,CX,500);
+  slide(cap,t,5.2,{y:670,fy:30});
+  const press=1-.1*Math.sin(Math.PI*p(t,6.6,6.85));
+  pop(sh,t,5.7,{y:770,s:press,out:7.0,os:.3});
+  pop(bub,t,7.1,{y:770,r:-1.5});
+  end(t);
+ };}};
+
+/* 4 ─ Playmates, lovers, walk buddies */
+V[4]={dur:13.4,name:'what-are-they-looking-for',build(){
+ const q=mk(`<div class="d" style="font-size:62px;white-space:normal;width:500px">What's your pet looking for?</div>`);
+ const P=[['Playmates',C.sun,'noodle','pip','paw'],['Lovers',C.t3,'tank','sunny','heart'],['Walk buddies',C.t4,'noodle','tank','paw']];
+ const panels=P.map(([w,col,x,y,ic],i)=>{const z=2+i*2;const bg=layer(col);bg.style.zIndex=z;
+  const word=mk(`<div class="d" style="font-size:${w.length>9?60:104}px">${w}</div>`);
+  const pa=mk(polH(PETS[x],220)),pb=mk(polH(PETS[y],220));
+  const icon=mk(ic==='heart'?heartSVG(110,C.red):roundBtn(pawSVG(54,C.ink),'#fff'));
+  const sub=mk(`<div class="cap" style="width:440px">${['Zoomies, wrestling and fetch.','Looking for that special someone.','Someone to share the long way home.'][i]}</div>`);
+  [word,pa,pb,icon,sub].forEach(e=>e.style.zIndex=z+1);return{bg,word,pa,pb,icon,sub};});
+ const fin=layer(C.paper);fin.style.zIndex=9;
+ const f1=mk(`<div class="d" style="font-size:58px;white-space:normal;width:500px">Pick one, two or all three.</div>`);
+ const f2=mk(`<div class="cap" style="width:440px">Your deck only shows pets who want the same thing.</div>`);
+ const chips=['Playmates','Lovers','Walk buddies'].map(s=>mk(`<div class="chip on">${s}</div>`));
+ [f1,f2,...chips].forEach(e=>e.style.zIndex=10);
+ const end=endCard(10.4,'Find your pet\'s kind of friend','pip','noodle');
+ return t=>{
+  pop(q,t,.2,{y:CY,r:-2});
+  panels.forEach((pn,i)=>{const a=1.4+i*2.8;
+   const k=E.io(p(t,a,a+.45));S(pn.bg,{x:CX,y:CY+(1-k)*H,a:k>0?1:0});
+   pop(pn.word,t,a+.3,{y:170,r:i%2?2:-2});
+   slide(pn.pa,t,a+.45,{x:165,y:470,fx:-420,r:-7,fr:-25});slide(pn.pb,t,a+.55,{x:375,y:500,fx:420,r:6,fr:25});
+   pop(pn.icon,t,a+.85,{y:620,s:1+.06*Math.sin(t*8)});
+   slide(pn.sub,t,a+.9,{y:790,fy:30});
+  });
+  const kf=E.io(p(t,9.8,10.2));S(fin,{x:CX,y:CY+(1-kf)*H,a:kf>0?1:0});
+  // fin text is brief; the end card follows
+  pop(f1,t,10.0,{y:300,r:-2,out:10.5});slide(f2,t,10.1,{y:430,fy:20,out:10.5});
+  chips.forEach((c,i)=>pop(c,t,10.05+i*.08,{x:[120,270,420][i]-([0,0,0][i]),y:540,r:[-4,2,-3][i],out:10.5}));
+  end(t);
+ };}};
+
+/* 5 ─ Nearest first */
+V[5]={dur:12,name:'nearest-first',build(){
+ const hd=mk(`<div class="d" style="font-size:60px;white-space:normal;width:500px">Playmates around the corner</div>`);
+ const inp=mk(`<div style="width:440px;background:#fff;border:3px solid ${C.ink};border-radius:18px;box-shadow:6px 6px 0 ${C.ink};padding:12px 18px"><div style="font-weight:700;font-size:14px;color:#4A4740">Your postcode</div><div style="display:flex;align-items:center;gap:12px"><span id="pc" style="font-family:Rubik;font-weight:800;font-size:38px;letter-spacing:.06em;min-height:46px"></span><span id="caret" style="width:3px;height:36px;background:${C.ink}"></span><span id="sub" class="tag" style="background:${C.t4};margin-left:auto;opacity:0">Fitzroy VIC</span></div></div>`);
+ const chips=['5 km','10 km','25 km','Any'].map((s,i)=>mk(`<div class="chip ${i===1?'on':''}">${s}</div>`));
+ const rows=[['pip','0.8 km','Fitzroy'],['olive','1.6 km','Collingwood'],['tank','3.2 km','Carlton North'],['noodle','6.5 km','Brunswick']].map(([k,km,sub])=>{const pt=PETS[k];return mk(`<div class="row"><div class="th" style="${bgi(pt)}"></div><div class="tx"><b>${pt.name}</b><span>${pt.meta} · ${sub}</span></div><div class="km">${km}</div></div>`);});
+ const st=mk(`<div class="sticker" style="background:${C.blue};color:#fff;font-size:22px">Nearest first</div>`);
+ const cap=mk(`<div class="cap" style="width:500px;font-size:21px">Owners see your suburb, never your address.</div>`);
+ const end=endCard(9.0,'Find a playmate down the street','pip','olive');
+ const pc=inp.querySelector('#pc'),caret=inp.querySelector('#caret'),sub=inp.querySelector('#sub');
+ return t=>{
+  pop(hd,t,.2,{y:120,r:-2});
+  slide(inp,t,.6,{y:280,fy:40});
+  const n=Math.floor(clamp((t-1.0)/.22,0,4));pc.textContent='3065'.slice(0,n);
+  caret.style.opacity=(t<2&&Math.floor(t*3)%2===0)?1:0;
+  const ks=E.back(p(t,2.0,2.4));sub.style.opacity=p(t,2.0,2.1);sub.style.transform=`scale(${ks})`;
+  chips.forEach((c,i)=>pop(c,t,2.3+i*.07,{x:[95,212,333,445][i],y:380}));
+  rows.forEach((r,i)=>{const a=2.8+i*.3;const hl=i===0?E.back(p(t,4.8,5.2))*.04:0;slide(r,t,a,{y:475+i*104,fx:560,s:1+hl,r:i===0?-1.5*p(t,4.8,5.1):0});});
+  pop(st,t,5.0,{x:400,y:425,r:8});
+  slide(cap,t,5.8,{y:905,fy:30});
+  end(t);
+ };}};
+
+/* 6 ─ How it works */
+V[6]={dur:13.6,name:'how-it-works',build(){
+ const hd=mk(`<div class="d" style="font-size:66px">How it works</div>`);
+ const steps=[['Add your pet',C.sun],['Swipe nearby pets',C.t2],['Match when it\'s mutual',C.t3],['Chat & meet up',C.t4]];
+ const S_=steps.map(([title,col],i)=>{const num=mk(`<div style="width:86px;height:86px;border-radius:50%;background:${col};border:3px solid ${C.ink};box-shadow:5px 5px 0 ${C.ink};display:flex;align-items:center;justify-content:center;font-family:Rubik;font-weight:900;font-size:50px">${i+1}</div>`);
+  const tt=mk(`<div class="d" style="font-size:52px;white-space:normal;width:480px">${title}</div>`);return{num,tt};});
+ // illustrations
+ const form=mk(`<div style="width:380px;background:#fff;border:3px solid ${C.ink};border-radius:24px;box-shadow:8px 8px 0 ${C.ink};padding:18px;display:flex;flex-direction:column;gap:12px"><div style="font-weight:700;font-size:15px">Name</div><div style="border:3px solid ${C.ink};border-radius:12px;padding:8px 12px;font-family:Rubik;font-weight:800;font-size:28px;min-height:52px" id="nm"></div><div style="font-weight:700;font-size:15px">Photos</div><div style="display:flex;gap:10px" id="ph"></div></div>`);
+ const ph=form.querySelector('#ph'),nm=form.querySelector('#nm');
+ const thumbs=[0,1,2].map(i=>{const d=document.createElement('div');d.style.cssText=`width:104px;height:104px;border-radius:14px;border:3px dashed ${C.ink};background-size:cover;background-position:center`;ph.appendChild(d);return d;});
+ const c2a=mk(cardH(PETS.olive,250)),c2b=mk(cardH(PETS.noodle,250));
+ const av1=mk(circH(PETS.sunny,170)),av2=mk(circH(PETS.noodle,170)),hh=mk(heartSVG(90));
+ const b1=mk(`<div class="bubble" style="background:#fff">Noodle's free Sunday. Park?</div>`),b2=mk(`<div class="bubble" style="background:${C.blue};color:#fff">Yes! See you at 10.</div>`);
+ const dots=[0,1,2,3].map(()=>mk(`<div style="width:16px;height:16px;border-radius:50%;border:3px solid ${C.ink}"></div>`));
+ const end=endCard(10.6,'Four steps to a new best friend','sunny','noodle');
+ return t=>{
+  pop(hd,t,.15,{y:95,r:-2});
+  const A=[.8,3.2,5.6,8.0];
+  S_.forEach((s,i)=>{const a=A[i],o=a+2.2;pop(s.num,t,a,{y:220,out:o});slide(s.tt,t,a+.12,{y:330,fy:40,out:o,ty:-30});});
+  // 1
+  slide(form,t,1.0,{y:620,fy:500,out:3.0,ty:-700});
+  nm.textContent='Sunny'.slice(0,Math.floor(clamp((t-1.4)/.12,0,5)));
+  [PETS.sunny,{img:'img/hero.jpg',pos:'20% 70%'},{img:'img/hero.jpg',pos:'80% 20%'}].forEach((pt,i)=>{const on=t>2.1+i*.2;thumbs[i].style.backgroundImage=on?`url(${pt.img})`:'none';thumbs[i].style.backgroundPosition=pt.pos;thumbs[i].style.borderStyle=on?'solid':'dashed';thumbs[i].style.transform=`scale(${on?E.back(p(t,2.1+i*.2,2.4+i*.2)):1})`;});
+  // 2
+  slide(c2b,t,3.4,{x:CX+10,y:640,r:3,fy:600,out:5.4,ty:-800});
+  const sw=E.in(p(t,4.3,4.8));S(c2a,{x:CX+sw*520,y:620-sw*40+(1-E.out(p(t,3.3,3.8)))*600,r:-2+sw*25,a:p(t,3.3,3.4)*(t<5.5?1:0)});
+  // 3
+  slide(av1,t,5.9,{x:170,y:620,fx:-420,r:-6,out:7.8,ty:-700});slide(av2,t,5.9,{x:370,y:620,fx:420,r:6,out:7.8,ty:-700});
+  pop(hh,t,6.4,{y:620,s:1+.08*Math.sin(t*9),out:7.8});
+  // 4
+  slide(b1,t,8.3,{x:220,y:560,fx:-400,r:-1.5});slide(b2,t,8.9,{x:330,y:670,fx:400,r:1.5});
+  dots.forEach((d,i)=>{const on=A.findLastIndex(a=>t>=a)===i;d.style.background=on?C.ink:'transparent';slide(d,t,.5,{x:CX-54+i*36,y:900,fy:30});});
+  end(t);
+ };}};
+
+/* 7 ─ Your email stays private */
+V[7]={dur:12,name:'email-stays-private',build(){
+ const hd=mk(`<div class="d" style="font-size:66px;white-space:normal;width:500px">Who sees your email?</div>`);
+ const em=mk(`<div style="display:flex;align-items:center;gap:14px;background:#fff;border:3px solid ${C.ink};border-radius:18px;box-shadow:6px 6px 0 ${C.ink};padding:16px 22px"><svg width="46" height="36" viewBox="0 0 46 36"><rect x="2" y="2" width="42" height="32" rx="5" fill="${C.sun}" stroke="${C.ink}" stroke-width="3"/><path d="M3 5l20 15L43 5" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/></svg><span style="font-weight:700;font-size:28px">you@email.com</span></div>`);
+ const scr=mk(`<svg width="420" height="90" viewBox="0 0 420 90"><path id="sc" d="M10 50 C70 10,110 80,170 40 S270 10,300 55 S380 70,410 30" fill="none" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`);scr.style.zIndex=2;
+ const sc=scr.querySelector('#sc');const L=sc.getTotalLength();sc.style.strokeDasharray=L;
+ const no=mk(`<div class="stamp" style="color:${C.red};font-size:72px;padding:6px 26px">NOBODY.</div>`);no.style.zIndex=3;
+ const sub=mk(`<div class="cap" style="width:460px">Not even your matches.</div>`);
+ const ph=mk(`<div style="width:420px;height:400px;background:#fff;border:3px solid ${C.ink};border-radius:30px;box-shadow:9px 9px 0 ${C.ink};overflow:hidden"><div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:3px solid ${C.ink};background:${C.t3}"><div style="width:52px;height:52px;border-radius:50%;border:3px solid ${C.ink};background-size:cover;${bgi(PETS.tank)}"></div><div><div style="font-family:Rubik;font-weight:800;font-size:22px;line-height:1">Tank</div><div style="font-weight:600;font-size:14px">Chat with Sam</div></div></div></div>`);
+ const msgs=[['Hi! Is Sunny free for a walk?',0],['Always! Merri Creek trail?',1],['Perfect. See you at 9.',0]].map(([s,me])=>mk(`<div class="bubble" style="background:${me?C.blue:C.paper};color:${me?'#fff':C.ink};max-width:280px">${s}</div>`));
+ msgs.forEach(m=>m.style.zIndex=2);
+ const pills=['Unmatch','Block','Report'].map(s=>mk(`<div class="chip">${s}</div>`));
+ const cap=mk(`<div class="d" style="font-size:42px;white-space:normal;width:480px">Chat inside the app. Always in control.</div>`);
+ const end=endCard(8.8,'Your email stays private. Always.','sunny','tank');
+ return t=>{
+  pop(hd,t,.2,{y:180,r:-2,out:3.3,oy:200});
+  pop(em,t,.6,{y:420,r:-1.5,out:3.3});
+  S(scr,{x:CX,y:420,a:t>1.4&&t<3.5?1:0});sc.style.strokeDashoffset=L*(1-E.io(p(t,1.4,1.9)));
+  pop(no,t,2.0,{y:540,r:-9,d:.35,out:3.3});
+  slide(sub,t,2.4,{y:640,fy:20,out:3.3});
+  slide(ph,t,3.5,{y:380,fy:700,d:.6});
+  msgs.forEach((m,i)=>{const me=i===1;slide(m,t,4.1+i*.7,{x:me?320:205,y:300+i*88,fx:me?300:-300});});
+  pills.forEach((c,i)=>pop(c,t,6.3+i*.1,{x:[130,270,400][i],y:650,r:[-3,2,-2][i]}));
+  slide(cap,t,7.0,{y:790,fy:30});
+  end(t);
+ };}};
+
+/* 8 ─ Free forever */
+V[8]={dur:11,name:'free-forever',build(){
+ const hd=mk(`<div class="d" style="font-size:50px">What does it cost?</div>`);
+ const items=['Swiping','Matching','Chatting','6 photos'].map((s,i)=>mk(`<div style="position:relative"><div class="sticker" style="background:${[C.sun,C.t2,C.t3,C.t4][i]};font-size:34px;padding:14px 26px">${s}</div></div>`));
+ const fr=items.map(()=>mk(`<div class="stamp" style="color:${C.red};font-size:30px">FREE</div>`));
+ const big=mk(`<div class="d red" style="font-size:300px;letter-spacing:-.05em">$0</div>`);
+ const ff=mk(`<div class="d" style="font-size:62px">Free forever.</div>`);
+ const list=['Up to 5 pets','Swipe, match & chat','Your email stays private'].map(s=>mk(`<div style="display:flex;align-items:center;gap:14px;font-weight:700;font-size:26px"><div style="width:44px;height:44px;border-radius:12px;background:${C.sun};border:3px solid ${C.ink};display:flex;align-items:center;justify-content:center">${checkSVG(28)}</div>${s}</div>`));
+ const pr=mk(`<div class="cap" style="width:460px;font-size:21px">Premium extras coming soon, if you're fancy.</div>`);
+ const end=endCard(7.8,'Free forever. Premium if you\'re fancy.','olive','sunny');
+ return t=>{
+  pop(hd,t,.15,{y:110,r:-2,out:3.2,oy:200});
+  const pos=[[160,270,-5],[380,350,4],[170,470,3],[370,560,-4]];
+  items.forEach((it,i)=>{const[x,y,r]=pos[i];pop(it,t,.4+i*.15,{x,y,r,out:3.2});pop(fr[i],t,1.3+i*.3,{x:x+40,y:y+30,r:-14,d:.3,s:1,out:3.2});});
+  const shake=t>3.55&&t<3.9?Math.sin(t*90)*6*(1-p(t,3.55,3.9)):0;
+  const kb=p(t,3.4,3.6);const settle=E.io(p(t,4.6,5.1));
+  S(big,{x:CX+shake,y:lerp(400,200,settle),s:lerp(lerp(3,1,E.out(kb)),.6,settle),r:-4,a:kb>0?1:0});
+  pop(ff,t,3.9,{y:lerp(620,370,settle),r:2});
+  list.forEach((l,i)=>slide(l,t,5.2+i*.25,{y:500+i*80,fx:-500}));
+  slide(pr,t,6.3,{y:760,fy:20});
+  end(t);
+ };}};
+
+/* 9 ─ Not just dogs */
+V[9]={dur:10.6,name:'every-pet-welcome',build(){
+ const cuts=[['Dogs','tank'],['Cats','olive'],['Rabbits','pip'],['Birds',null,C.t2],['And the rest',null,C.sun]];
+ const L=cuts.map(([w,k,col],i)=>{const z=1+i*2;let bg;
+  if(k)bg=mk(`<div class="full" style="${bgi(PETS[k])}"></div>`);else{bg=mk(`<div class="full" style="background:${col};display:flex;align-items:center;justify-content:center">${i===3?`<svg width="300" height="300" viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="28" ry="24" fill="${C.sun}" stroke="${C.ink}" stroke-width="3"/><circle cx="66" cy="38" r="15" fill="${C.sun}" stroke="${C.ink}" stroke-width="3"/><path d="M80 36l12 5-12 5z" fill="${C.red}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="70" cy="35" r="2.6" fill="${C.ink}"/><path d="M30 55 q12 -14 26 2 q-12 12 -26 -2z" fill="${C.red}" stroke="${C.ink}" stroke-width="3"/><path d="M42 80l-3 10M54 81l2 10" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/></svg>`:`<div style="display:grid;grid-template-columns:repeat(3,110px);gap:30px">${Array.from({length:9},(_,j)=>`<div style="transform:rotate(${j*37%60-30}deg)">${pawSVG(110,j%2?C.ink:C.red)}</div>`).join('')}</div>`}</div>`);}
+  bg.style.zIndex=z;
+  const word=mk(`<div class="d" style="font-size:${w.length>8?86:128}px;background:${C.paper};border:4px solid ${C.ink};border-radius:22px;padding:12px 26px 4px;box-shadow:8px 8px 0 ${C.ink}">${w}</div>`);word.style.zIndex=z+1;return{bg,word};});
+ const fin=layer(C.paper);fin.style.zIndex=20;
+ const grid=['tank','olive','pip','sunny'].map(k=>mk(polH(PETS[k],190)));grid.forEach(e=>e.style.zIndex=21);
+ const tx=mk(`<div class="d" style="font-size:60px;white-space:normal;width:500px">Every pet's welcome in the club</div>`);tx.style.zIndex=21;
+ const end=endCard(7.6,'Dogs, cats, rabbits, birds and friends','olive','pip');
+ return t=>{
+  const D=.85;
+  L.forEach((l,i)=>{const a=i*D;const k=E.out(p(t,a,a+.25));
+   l.bg.style.opacity=t>=a?1:0;l.bg.style.transform=`translate(0px,${(1-k)*H}px) scale(${1.12-.1*p(t,a,a+D+.4)})`;
+   pop(l.word,t,a+.08,{y:i===4?CY:760,r:i%2?3:-3,d:.35});});
+  const kf=E.io(p(t,4.3,4.7));S(fin,{x:CX,y:CY+(1-kf)*H,a:kf>0?1:0});
+  const pos=[[150,300,-6],[390,320,5],[150,580,4],[390,600,-5]];
+  grid.forEach((g,i)=>{const[x,y,r]=pos[i];slide(g,t,4.6+i*.1,{x,y,r,fy:700,fr:20});});
+  pop(tx,t,5.3,{y:840,r:-2});
+  end(t);
+ };}};
+
+/* 10 ─ From swipe to Saturday */
+V[10]={dur:13,name:'swipe-to-saturday',build(){
+ const t1=mk(`<div class="d" style="font-size:66px">From swipe…</div>`);
+ const ph=mk(`<div style="width:430px;height:520px;background:#fff;border:3px solid ${C.ink};border-radius:34px;box-shadow:10px 10px 0 ${C.ink};overflow:hidden;position:relative"><div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:3px solid ${C.ink};background:${C.sun}"><div style="width:52px;height:52px;border-radius:50%;border:3px solid ${C.ink};background-size:cover;${bgi(PETS.tank)}"></div><div><div style="font-family:Rubik;font-weight:800;font-size:22px;line-height:1">Tank</div><div style="font-weight:600;font-size:14px">Carlton North · 3.2 km</div></div></div><div id="msgs" style="position:absolute;inset:84px 0 0 0"></div></div>`);
+ const box_=ph.querySelector('#msgs');
+ const M=[['Hi! Tank saw Sunny\'s fetch photos. He\'s impressed.',0],['Ha! Sunny says hi. Park this weekend?',1],['Edinburgh Gardens, Saturday 10am?',0],['Deal. Sunny\'s bringing the ball.',1]];
+ const msgs=M.map(([s,me])=>{const d=document.createElement('div');d.className='bubble';d.style.cssText=`position:absolute;${me?'right:16px':'left:16px'};background:${me?C.blue:C.paper};color:${me?'#fff':C.ink};max-width:290px;opacity:0;transform-origin:${me?'right':'left'} bottom`;d.textContent=s;box_.appendChild(d);return d;});
+ const typing=document.createElement('div');typing.className='bubble';typing.style.cssText=`position:absolute;left:16px;background:${C.paper};display:flex;gap:6px;opacity:0`;typing.innerHTML=[0,1,2].map(()=>`<span style="width:10px;height:10px;border-radius:50%;background:${C.ink};display:block"></span>`).join('');box_.appendChild(typing);
+ const t2=mk(`<div class="d" style="font-size:58px;white-space:normal;width:500px">…to Saturday at the park</div>`);
+ const park=layer(C.t4);park.style.zIndex=5;
+ const a=mk(polH(PETS.sunny,220)),b=mk(polH(PETS.tank,220)),hh=mk(heartSVG(100));
+ [t2,a,b,hh].forEach(e=>e.style.zIndex=6);
+ const bu=burst(14,'paw',[C.ink,C.red,C.sun]);
+ const end=endCard(9.8,'Swipe. Fetch. Match.','sunny','tank');
+ const tops=[16,130,232,320];const appear=[1.5,2.9,4.3,5.5];
+ return t=>{
+  pop(t1,t,.15,{y:95,r:-2,out:6.6,oy:100});
+  slide(ph,t,.4,{y:480,fy:700,d:.6,out:6.6,ty:-900,tr:-10});
+  msgs.forEach((m,i)=>{m.style.top=tops[i]+'px';const k=E.back(p(t,appear[i],appear[i]+.35));m.style.opacity=p(t,appear[i],appear[i]+.1);m.style.transform=`scale(${k})`;});
+  const ty=[1.0,3.75].find(x=>t>=x&&t<x+.55);
+  if(ty!=null){typing.style.opacity=1;typing.style.top=(ty<2?tops[0]:tops[2])+'px';[...typing.children].forEach((s,j)=>s.style.transform=`translateY(${-5*Math.max(0,Math.sin(t*12-j*.8))}px)`);}else typing.style.opacity=0;
+  const kp=E.io(p(t,6.6,7.1));S(park,{x:CX,y:CY+(1-kp)*H,a:kp>0?1:0});
+  pop(t2,t,7.0,{y:170,r:-2});
+  slide(a,t,7.3,{x:170,y:520,fx:-420,r:-7,fr:-30});slide(b,t,7.3,{x:370,y:540,fx:420,r:6,fr:30});
+  pop(hh,t,7.85,{y:540,s:1+.08*Math.sin(t*9)});bu(t,7.85,CX,540);
+  end(t);
+ };}};
+
+window.VIDEOS=V;
+window.setup=async n=>{await document.fonts.ready;stage.innerHTML='';seed=7;const f=V[n].build();window.render=t=>f(t);f(0);return{dur:V[n].dur,name:V[n].name};};
+const q=new URLSearchParams(location.search).get('v');
+if(q){ // live preview: ?v=3 plays in a loop
+ setup(+q).then(({dur})=>{const t0=performance.now();const loop=()=>{render(((performance.now()-t0)/1000)%dur);requestAnimationFrame(loop)};loop();});
+}
+</script>
+</body>
+</html>
