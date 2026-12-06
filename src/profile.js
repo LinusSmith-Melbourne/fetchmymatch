@@ -41,6 +41,40 @@ export function ownerLabel(o) {
   return o.name + (o.age ? ", " + o.age : "");
 }
 
+/* "@Sam.Walks", "instagram.com/sam.walks/" → "sam.walks"; "" when empty; null when invalid */
+export function cleanInstagram(v) {
+  let t = String(v || "").trim();
+  if (!t) return "";
+  t = t.replace(/^https?:\/\//i, "").replace(/^(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+  return /^[A-Za-z0-9._]{1,30}$/.test(t) ? t : null;
+}
+
+/* the "+ Add Instagram" link reveals the field */
+export function setupInstagram(prefix, value) {
+  const add = $(prefix + "-ig-add"), wrap = $(prefix + "-ig-wrap"), input = $(prefix + "-instagram");
+  input.value = value || "";
+  wrap.hidden = !value;
+  add.hidden = !!value;
+  if (!add.dataset.ready) {
+    add.dataset.ready = "1";
+    add.addEventListener("click", () => { add.hidden = true; wrap.hidden = false; input.focus(); });
+  }
+}
+
+/* "@handle" link to the owner's Instagram */
+export function instagramLink(handle) {
+  const h = cleanInstagram(handle);
+  if (!h) return null;
+  const a = el("a", "ig-link");
+  a.href = "https://www.instagram.com/" + encodeURIComponent(h) + "/";
+  a.target = "_blank";
+  a.rel = "noopener noreferrer nofollow ugc";
+  a.setAttribute("aria-label", "@" + h + " on Instagram");
+  a.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
+  a.appendChild(document.createTextNode("@" + h));
+  return a;
+}
+
 export function validAge(v) {
   const t = clean(v, 3);
   if (!/^\d{1,3}$/.test(t)) return null;
@@ -75,8 +109,9 @@ export async function pickAvatar(input, errId) {
 }
 
 /* Saves name, age and (optionally) a new photo. Throws on failure. */
-export async function saveProfile({ name, age, photo }) {
+export async function saveProfile({ name, age, photo, instagram }) {
   const patch = { display_name: name, age };
+  if (instagram !== undefined) patch.instagram = instagram || null;
   let uploaded = null;
   const old = state.profile && state.profile.avatar_path;
   if (photo) {
@@ -107,6 +142,7 @@ export function fillAccountProfile() {
   acctPhoto = null;
   $("acct-name").value = p.display_name || "";
   $("acct-age").value = p.age || "";
+  setupInstagram("acct", p.instagram);
   drawAvatarPreview($("acct-avatar"), publicUrl(p.avatar_path));
 }
 
@@ -128,10 +164,13 @@ export function initProfile(onSaved) {
     if (!name) { setMsg("acct-err", "Add your first name."); $("acct-name").focus(); return; }
     if (age === -1) { setMsg("acct-err", "Dog Club is for people aged " + MIN_AGE + " and over."); $("acct-age").focus(); return; }
     if (!age) { setMsg("acct-err", "Add your age in years."); $("acct-age").focus(); return; }
+    const instagram = cleanInstagram($("acct-instagram").value);
+    if (instagram === null) { setMsg("acct-err", "That doesn't look like an Instagram handle. Use letters, numbers, dots and underscores."); $("acct-instagram").focus(); return; }
     const btn = e.submitter || $("acct-name-form").querySelector("button[type=submit]");
     btn.disabled = true;
     try {
-      await saveProfile({ name, age, photo: acctPhoto });
+      await saveProfile({ name, age, photo: acctPhoto, instagram });
+      setupInstagram("acct", instagram);
       acctPhoto = null;
       toast("Profile saved.");
       if (onSaved) onSaved();

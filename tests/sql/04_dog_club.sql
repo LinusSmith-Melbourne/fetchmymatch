@@ -7,7 +7,7 @@ begin
     (ua,'a@test.invalid','authenticated','authenticated'),(ub,'b@test.invalid','authenticated','authenticated'),
     (uadmin,'admin@test.invalid','authenticated','authenticated');
   update public.profiles set is_admin = true where id = uadmin;
-  update public.profiles set display_name = 'Omar', age = 29 where id = ub;
+  update public.profiles set display_name = 'Omar', age = 29, instagram = 'omar.and.noodle' where id = ub;
   insert into public.pets (owner_id, name, species, looking, postcode, energy) values (ub, 'Noodle', 'Dog', '{One-on-one meetups}', '3056', 'Playful');
 
   -- owners: age, photo folder, admin flag
@@ -21,6 +21,9 @@ begin
   begin update public.profiles set is_admin = true where id = ua; res := res || 'FAIL user made self admin; ';
   exception when others then res := res || 'users cannot make themselves admin; '; end;
   select (public.my_profile())->>'age' into txt; res := res || 'my_profile age ' || txt || '; ';
+  update public.profiles set instagram = 'sam.walks_' where id = ua;
+  begin update public.profiles set instagram = 'not a handle!' where id = ua; res := res || 'FAIL bad instagram allowed; ';
+  exception when others then res := res || 'bad instagram rejected; '; end;
   begin insert into public.pets (name, species, looking) values ('X','Dog','{Playmates}'); res := res || 'FAIL old looking value; ';
   exception when others then res := res || 'old looking values rejected; '; end;
   insert into public.pets (name, species, looking, postcode, energy) values ('Biscuit','Dog','{One-on-one meetups,Weekly hangouts}','3065','Zoomies') returning id into a1;
@@ -29,6 +32,7 @@ begin
   select j2 into j from public.swipe_deck(a1, null, 5) j2 limit 1;
   res := res || format('deck card owner: %s (age %s); ', j->'owner'->>'name', j->'owner'->>'age');
   res := res || format('card has no email: %s; ', position('@' in j::text) = 0);
+  res := res || 'deck card instagram: ' || coalesce(j->'owner'->>'instagram', 'none') || '; ';
 
   -- hangouts: only admins create
   begin insert into public.hangouts (title, place, starts_at) values ('Nope', 'Park', now() + interval '1 day'); res := res || 'FAIL member created hangout; ';

@@ -341,3 +341,12 @@ button.list-item{cursor:pointer}
 @media(max-width:560px){.clubs{grid-template-columns:minmax(0,1fr)}.friends{height:380px}.p1{height:220px}.p2{height:180px}.p3{top:170px;height:150px}.ev{grid-template-columns:auto minmax(0,1fr)}.ev .side{grid-column:1/-1;justify-items:start}.links a[href="#hangouts"],.links a[href="#clubs"],.links a[data-action=swipe]:not(.btn){display:none}.links{gap:2px 12px;font-size:15px}.row{grid-template-columns:minmax(0,1fr)}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.pic{transition:transform .35s ease}.friends:hover .p1{transform:rotate(-8deg) translateX(-8px)}.friends:hover .p2{transform:rotate(9deg) translateX(8px)}}
+
+/* Instagram */
+.ig-field{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--field);padding-left:12px}
+.ig-field>span{font-weight:700;color:var(--soft)}
+.sheet .ig-field input:not([type=file]){border:0!important;background:transparent!important;padding-left:4px!important}
+.ig-field:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+.ig-link{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none;align-self:flex-start;border:2px solid var(--line);border-radius:999px;padding:4px 12px 4px 8px;margin-top:4px}
+.ig-link:hover{border-color:var(--pink)}
+.ig-link svg{flex:none}

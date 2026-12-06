@@ -11,7 +11,7 @@ import { openAuth } from "./auth.js";
 import { sendPendingLikes } from "./swipe.js";
 import { showMyPets } from "./editpet.js";
 import { track } from "./analytics.js";
-import { saveProfile, validAge, pickAvatar, drawAvatarPreview, AVATAR_ACCEPT } from "./profile.js";
+import { saveProfile, validAge, pickAvatar, drawAvatarPreview, AVATAR_ACCEPT, cleanInstagram, setupInstagram } from "./profile.js";
 
 const STEPS = { 1: "About you", 2: "Your dog", 3: "What are you after?", 4: "Check your card", 5: "" };
 let picker = null;
@@ -45,6 +45,7 @@ function resetAddPet() {
   const p = state.profile || {};
   $("me-name").value = p.display_name || "";
   $("me-age").value = p.age || "";
+  setupInstagram("me", p.instagram);
   drawAvatarPreview($("me-preview"), publicUrl(p.avatar_path));
   $("pet-energy").value = "Playful";
   goStep(profileComplete() ? 2 : 1);
@@ -82,7 +83,8 @@ function draft() {
     owner: {
       name: clean($("me-name").value, 40) || p.display_name || "",
       age: validAge($("me-age").value) > 0 ? validAge($("me-age").value) : (p.age || null),
-      avatar: mePhoto ? mePhoto.src : (p.avatar_path || null)
+      avatar: mePhoto ? mePhoto.src : (p.avatar_path || null),
+      instagram: cleanInstagram($("me-instagram").value) || null
     },
     breed: clean($("pet-breed").value, 40), age: formatAge($("pet-age").value),
     tag: clean($("pet-tag").value, 30), bio: clean($("pet-bio").value, 300),
@@ -120,8 +122,9 @@ async function publish() {
   try {
     const p = state.profile || {};
     const name = clean($("me-name").value, 40), age = validAge($("me-age").value);
-    if (mePhoto || name !== p.display_name || age !== p.age) {
-      await saveProfile({ name, age, photo: mePhoto });
+    const instagram = cleanInstagram($("me-instagram").value) || "";
+    if (mePhoto || name !== p.display_name || age !== p.age || instagram !== (p.instagram || "")) {
+      await saveProfile({ name, age, photo: mePhoto, instagram });
       if (mePhoto) URL.revokeObjectURL(mePhoto.src);
       mePhoto = null;
     }
@@ -165,6 +168,9 @@ function submit(e) {
     const age = validAge($("me-age").value);
     if (age === -1) { setMsg("addpet-err", "Dog Club is for people aged " + MIN_AGE + " and over."); $("me-age").focus(); return; }
     if (!age) { setMsg("addpet-err", "Add your age in years."); $("me-age").focus(); return; }
+    if (cleanInstagram($("me-instagram").value) === null) {
+      setMsg("addpet-err", "That doesn't look like an Instagram handle. Use letters, numbers, dots and underscores."); $("me-instagram").focus(); return;
+    }
     goStep(2);
   } else if (state.step === 2) {
     if (!clean($("pet-name").value, 40)) { setMsg("addpet-err", "Add your dog's name."); $("pet-name").focus(); return; }

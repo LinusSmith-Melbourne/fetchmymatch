@@ -15,7 +15,7 @@ const PCS = ["3056", "3057", "3068", "3054", "3052", "3000"]; // around Fitzroy 
 test.beforeAll(async () => {
   await cleanup();
   let seed = userSql(OTHER.id, OTHER.email, "E2e-Test-Pass-92", "Omar");
-  seed += `update public.profiles set age = 29 where id = '${OTHER.id}';
+  seed += `update public.profiles set age = 29, instagram = 'omar.and.noodle' where id = '${OTHER.id}';
            insert into public.pets (id, owner_id, name, species, breed, age, energy, tag, looking, postcode)
            values ('${NOODLE}', '${OTHER.id}', 'Noodle', 'Dog', 'Dachshund', '2 years', 'Zoomies', 'Zoomies expert', '{One-on-one meetups}', '3056');`;
   // an organiser, one hangout tomorrow near Fitzroy and one club
@@ -74,6 +74,8 @@ test("joins: profile photo, name and age (18+), then a dog with HEIC and PDF pho
   await page.click("#step-next");
   await expect(page.locator("#addpet-err")).toContainText("18 and over");
   await page.fill("#me-age", "26");
+  await page.click("#me-ig-add");
+  await page.fill("#me-instagram", "@Tess.Walks");
   await page.click("#step-next");
 
   // step 2: your dog
@@ -94,15 +96,16 @@ test("joins: profile photo, name and age (18+), then a dog with HEIC and PDF pho
   await expect(page.locator("#card-preview")).toContainText("3 years");
   await expect(page.locator("#card-preview")).toContainText("with Tess, 26");
   await expect(page.locator("#card-preview")).toContainText("Zoomies");
+  await expect(page.locator("#card-preview .ig-link")).toHaveText("@Tess.Walks");
   await page.click("#step-next");
   await expect(page.locator("#addpet-heading")).toHaveText("Welcome to Dog Club!", { timeout: 60000 });
   await expect(page.locator("#nav-me")).toContainText(ME.name);
 
   const rows = await sql(`select p.postcode, p.area, p.energy, p.lat is not null as located, pr.age,
-      pr.avatar_path like pr.id::text || '/me/%' as avatar,
+      pr.avatar_path like pr.id::text || '/me/%' as avatar, pr.instagram,
       (select count(*) from public.pet_photos ph where ph.pet_id = p.id and ph.thumb_path is not null)::int as photos
     from public.pets p join auth.users u on u.id = p.owner_id join public.profiles pr on pr.id = u.id where u.email = '${ME.email}'`);
-  expect(rows).toEqual([{ postcode: "3065", area: "Fitzroy, VIC", energy: "Zoomies", located: true, age: 26, avatar: true, photos: 2 }]);
+  expect(rows).toEqual([{ postcode: "3065", area: "Fitzroy, VIC", energy: "Zoomies", located: true, age: 26, avatar: true, instagram: "Tess.Walks", photos: 2 }]);
 });
 
 test("the deck is nearest first, a match opens a chat, and no email is ever shown", async ({ page }) => {
@@ -122,6 +125,7 @@ test("the deck is nearest first, a match opens a chat, and no email is ever show
   await expect(top).toContainText("Noodle", { timeout: 15000 });
   await expect(top).toContainText(/\d+ km away/);
   await expect(top.locator(".owner-chip")).toContainText("with Omar, 29");
+  await expect(top.locator(".ig-link")).toHaveAttribute("href", "https://www.instagram.com/omar.and.noodle/");
   await page.click("#btn-like");
   await expect(page.locator("#m-match")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#match-text")).toContainText("Omar and Noodle");

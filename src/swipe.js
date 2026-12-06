@@ -134,7 +134,7 @@ export function showTop() {
 function drag(c, gal) {
   let startX = 0, startY = 0, dx = 0, down = false, onPhoto = false;
   c.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button, a")) return;
     down = true; startX = e.clientX; startY = e.clientY; dx = 0;
     onPhoto = !!e.target.closest(".gallery");
     c.setPointerCapture(e.pointerId);

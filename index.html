@@ -285,6 +285,8 @@
         <label for="me-name">First name<input type="text" id="me-name" maxlength="40" autocomplete="given-name" placeholder="Sam"></label>
         <label for="me-age">Your age<input type="text" id="me-age" inputmode="numeric" maxlength="3" placeholder="26"></label>
       </div>
+      <button type="button" class="linkish small ig-add" id="me-ig-add">+ Add Instagram</button>
+      <label for="me-instagram" id="me-ig-wrap" hidden>Instagram <span class="hint">Optional · shown on your dog's card</span><span class="ig-field"><span aria-hidden="true">@</span><input type="text" id="me-instagram" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourhandle"></span></label>
     </div>
 
     <div class="step stack" data-step="2" hidden>
@@ -403,6 +405,8 @@
         <label for="acct-name">First name<input type="text" id="acct-name" maxlength="40"></label>
         <label for="acct-age">Age<input type="text" id="acct-age" inputmode="numeric" maxlength="3"></label>
       </div>
+      <button type="button" class="linkish small ig-add" id="acct-ig-add">+ Add Instagram</button>
+      <label for="acct-instagram" id="acct-ig-wrap" hidden>Instagram <span class="hint">Optional · shown on your dog's card</span><span class="ig-field"><span aria-hidden="true">@</span><input type="text" id="acct-instagram" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourhandle"></span></label>
       <button type="submit" class="btn btn-white btn-small">Save profile</button>
     </form>
     <form id="acct-pw-form" class="stack" novalidate>

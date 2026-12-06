@@ -2,7 +2,7 @@
 import { LOOKS, ENERGY } from "./config.js";
 import { el, button, clean, publicUrl, formatAge, formatKm } from "./util.js";
 import { uid } from "./state.js";
-import { avatar, ownerLabel } from "./profile.js";
+import { avatar, ownerLabel, instagramLink } from "./profile.js";
 
 const TAGS = ["c1", "c2", "c3", "c4"];
 const BGS = ["var(--t1)", "var(--t2)", "var(--t3)", "var(--t4)"];
@@ -21,7 +21,7 @@ export function normalize(d) {
     postcode: clean(d.postcode, 4),
     looking: Array.isArray(d.looking) ? d.looking.filter((l) => LOOKS.includes(l)) : [],
     energy: ENERGY.includes(d.energy) ? d.energy : null,
-    owner: d.owner ? { name: clean(d.owner.name, 40), age: d.owner.age ? Number(d.owner.age) || null : null, avatar: d.owner.avatar || null } : null,
+    owner: d.owner ? { name: clean(d.owner.name, 40), age: d.owner.age ? Number(d.owner.age) || null : null, avatar: d.owner.avatar || null, instagram: d.owner.instagram || null } : null,
     hidden: !!d.hidden,
     distance_km: d.distance_km == null ? null : Number(d.distance_km),
     photos
@@ -97,6 +97,13 @@ export function cardBody(p, i, opts = {}) {
   p.looking.forEach((l) => tags.appendChild(el("span", "look", l)));
   b.appendChild(tags);
   if (opts.full && p.bio) b.appendChild(el("p", "bio", p.bio));
+  if ((opts.full || opts.preview) && p.owner && p.owner.instagram) {
+    const ig = instagramLink(p.owner.instagram);
+    if (ig) {
+      if (opts.preview) ig.addEventListener("click", (e) => e.preventDefault());
+      b.appendChild(ig);
+    }
+  }
   return b;
 }
 
