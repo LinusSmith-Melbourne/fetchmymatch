@@ -350,3 +350,5 @@ button.list-item{cursor:pointer}
 .ig-link{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none;align-self:flex-start;border:2px solid var(--line);border-radius:999px;padding:4px 12px 4px 8px;margin-top:4px}
 .ig-link:hover{border-color:var(--pink)}
 .ig-link svg{flex:none}
+.ev .who.host{margin-top:6px;font-size:14px;color:#d5ecd9}
+.ev .who.host .av{margin-left:0}

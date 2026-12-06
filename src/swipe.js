@@ -104,7 +104,7 @@ export function showTop() {
       deckMessage("You've seen everyone for now", "New dogs show up here as they join. Meanwhile, check this week's hangouts." + wider, { label: "My matches", fn: showMatches });
     } else {
       deckMessage("That's everyone for now", "Join with your dog so other owners can like you back." + wider,
-        { label: uid() ? "Add your dog" : "Join Dog Club", fn: () => { state.afterAuth = "addpet"; startAddPet(); } });
+        { label: uid() ? "Add your dog" : "Join The Dog Club", fn: () => { state.afterAuth = "addpet"; startAddPet(); } });
     }
     return;
   }
@@ -211,8 +211,8 @@ function savePending(p) {
   state.prompted = true;
   const back = { label: "Keep browsing", fn: () => { openModal("m-swipe"); showTop(); } };
   if (!uid()) {
-    ask(p.name + " caught your eye!", "Join Dog Club free with your dog, and we'll send your like to " + p.name + ". We've saved it for you.", [
-      { label: "Join Dog Club", fn: () => { state.afterAuth = "addpet"; openAuth("signup"); } }, back
+    ask(p.name + " caught your eye!", "Join The Dog Club free with your dog, and we'll send your like to " + p.name + ". We've saved it for you.", [
+      { label: "Join The Dog Club", fn: () => { state.afterAuth = "addpet"; openAuth("signup"); } }, back
     ]);
   } else {
     ask("Add your dog to like " + p.name, "You like as you and your dog, so add them first. We've saved your like and will send it as soon as they're live.", [

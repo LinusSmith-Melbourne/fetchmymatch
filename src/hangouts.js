@@ -1,5 +1,6 @@
 /* Weekly hangouts: group meetups at parks and dog-friendly places.
-   Anyone can see them; members say they're going; only organisers (admins) add or change them. */
+   Anyone can see them; members add them, say they're going, and edit or cancel their own.
+   The admin can edit or cancel any hangout. */
 import { sb } from "./config.js";
 import { $, el, button, clean, setMsg, toast, friendly } from "./util.js";
 import { state, uid, myPets } from "./state.js";
@@ -73,6 +74,12 @@ function row(h) {
   info.appendChild(el("p", null, w.time + " · " + where));
   if (h.audience) info.appendChild(el("p", null, h.audience));
   if (h.details) info.appendChild(el("p", null, h.details));
+  if (h.host && h.host.name) {
+    const host = el("div", "who host");
+    host.appendChild(avatar(h.host.name, h.host.avatar));
+    host.appendChild(el("span", null, h.mine ? "Hosted by you" : "Hosted by " + h.host.name));
+    info.appendChild(host);
+  }
   const who = el("div", "who");
   (h.attendees || []).forEach((x) => who.appendChild(avatar(x.name, x.avatar)));
   who.appendChild(el("span", null, goingText(h)));
@@ -81,7 +88,7 @@ function row(h) {
 
   const side = el("div", "side");
   side.appendChild(goButton(h));
-  if (isAdmin()) side.appendChild(button("edit-link", "Edit", () => openEditor(h)));
+  if (isAdmin() || h.mine) side.appendChild(button("edit-link", "Edit", () => openEditor(h)));
   a.appendChild(side);
   return a;
 }
@@ -89,7 +96,6 @@ function row(h) {
 function render(failed) {
   const list = $("hangout-list");
   list.textContent = "";
-  $("hangout-add").hidden = !isAdmin();
   if (!failed) {
     const pc = origin();
     $("hangout-count").textContent = items.length
@@ -98,9 +104,8 @@ function render(failed) {
   }
   if (!items.length && !failed) {
     const box = el("div", "ev-empty");
-    box.appendChild(el("p", null, isAdmin()
-      ? "Add the first hangout: pick a park, a time, and whether it repeats every week."
-      : "The first Dog Club hangouts are coming soon. Join now and we'll show them here as soon as they're on."));
+    box.appendChild(el("p", null, "No hangouts near you yet. Start one: pick a park, a time, and whether it repeats every week."));
+    box.appendChild(button("btn btn-blue btn-small", "Host a hangout", () => openEditor(null)));
     list.appendChild(box);
   }
   items.forEach((h) => list.appendChild(row(h)));
@@ -131,7 +136,7 @@ function renderHero() {
 
 async function rsvp(h, btn) {
   if (!uid()) {
-    openAuth("signup", "Join Dog Club free to say you're going. The others see your photo and first name.");
+    openAuth("signup", "Join The Dog Club free to say you're going. The others see your photo and first name.");
     return;
   }
   const going = !h.i_am_going;
@@ -149,12 +154,17 @@ async function rsvp(h, btn) {
 function pad(n) { return String(n).padStart(2, "0"); }
 
 async function openEditor(h) {
-  if (!isAdmin()) return;
+  if (!uid()) {
+    openAuth("signup", "Join The Dog Club free to host a hangout. It takes about two minutes.");
+    return;
+  }
+  if (h && !(isAdmin() || h.mine)) return;
   editing = h || null;
   $("hangout-form").reset();
   setMsg("hangout-err", "");
   $("hangout-form-title").textContent = h ? "Edit hangout" : "Add a hangout";
   $("hangout-save").textContent = h ? "Save changes" : "Publish hangout";
+  setMsg("hangout-host-note", h ? "" : "You'll be shown as the host, with your photo and first name.");
   $("hangout-cancel-event").hidden = !h;
   $("hangout-cancel-event").dataset.confirm = "";
   $("hangout-cancel-event").textContent = "Cancel this hangout";

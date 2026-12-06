@@ -2,7 +2,7 @@
   "name": "fetchmymatch",
   "version": "1.0.0",
   "private": true,
-  "description": "Dog Club: where dogs and people make friends.",
+  "description": "The Dog Club: where dogs and people make friends.",
   "type": "module",
   "scripts": {
     "dev": "vite",

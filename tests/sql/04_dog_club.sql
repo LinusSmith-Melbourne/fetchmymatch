@@ -34,12 +34,34 @@ begin
   res := res || format('card has no email: %s; ', position('@' in j::text) = 0);
   res := res || 'deck card instagram: ' || coalesce(j->'owner'->>'instagram', 'none') || '; ';
 
-  -- hangouts: only admins create
-  begin insert into public.hangouts (title, place, starts_at) values ('Nope', 'Park', now() + interval '1 day'); res := res || 'FAIL member created hangout; ';
-  exception when others then res := res || 'members cannot create hangouts; '; end;
-  begin insert into public.clubs (name) values ('Nope club'); res := res || 'FAIL member created club; ';
-  exception when others then res := res || 'members cannot create clubs; '; end;
+  -- hangouts and clubs: any member can add; only the host or an admin can change them
+  insert into public.hangouts (title, place, starts_at) values ('Member walk', 'Park', now() + interval '1 day') returning id into h2;
+  res := res || 'members can host hangouts; ';
+  insert into public.clubs (name) values ('Member club') returning id into c1;
+  res := res || 'members can start clubs; ';
+  for n in 1..4 loop insert into public.hangouts (title, place, starts_at) values ('Walk ' || n, 'Park', now() + interval '2 days'); end loop;
+  begin insert into public.hangouts (title, place, starts_at) values ('Walk 6', 'Park', now() + interval '2 days'); res := res || 'FAIL 6th hangout allowed; ';
+  exception when others then res := res || 'hangout limit enforced; '; end;
+  begin insert into public.hangouts (title, place, starts_at, created_by) values ('Spoof', 'Park', now() + interval '1 day', ub); res := res || 'FAIL hosted as someone else; ';
+  exception when others then res := res || 'cannot host as someone else; '; end;
   reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub',ub,'role','authenticated')::text, true);
+  set local role authenticated;
+  update public.hangouts set title = 'Hijacked' where id = h2;
+  update public.clubs set name = 'Hijacked' where id = c1;
+  delete from public.clubs where id = c1;
+  select count(*) into n from public.upcoming_hangouts(null, null, 21) j2 where j2->>'id' = h2::text and j2->>'mine' = 'false' and j2->'host'->>'name' = 'Sam';
+  res := res || format('others see host Sam: %s; ', n);
+  reset role;
+  select title into txt from public.hangouts where id = h2; res := res || 'others cannot edit hangout (' || txt || '); ';
+  select name into txt from public.clubs where id = c1; res := res || 'others cannot edit or delete club (' || coalesce(txt, 'DELETED') || '); ';
+  perform set_config('request.jwt.claims', json_build_object('sub',ua,'role','authenticated')::text, true);
+  set local role authenticated;
+  update public.hangouts set cancelled = true where id = h2;
+  delete from public.clubs where id = c1;
+  reset role;
+  select cancelled::text into txt from public.hangouts where id = h2; res := res || 'host cancelled own hangout: ' || txt || '; ';
+  select count(*) into n from public.clubs where id = c1; res := res || format('creator deleted own club: %s left; ', n);
 
   perform set_config('request.jwt.claims', json_build_object('sub',uadmin,'role','authenticated')::text, true);
   set local role authenticated;

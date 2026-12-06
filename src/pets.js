@@ -90,7 +90,7 @@ export function renderGrid() {
   } else {
     $("pet-count").textContent = origin
       ? "Nearest to " + origin + (b.km ? ", within " + b.km + " km" : "")
-      : "Newest dogs on Dog Club";
+      : "Newest dogs on The Dog Club";
     shown.forEach((p, i) => grid.appendChild(card(p, i, { onOpen: openPet })));
   }
   const more = $("load-more");
@@ -104,8 +104,8 @@ export function renderNav() {
   const inn = !!uid();
   document.querySelectorAll("[data-auth]").forEach((n) => { n.hidden = (n.getAttribute("data-auth") === "in") !== inn; });
   const has = myPets().length > 0;
-  $("nav-cta").textContent = !inn ? "Join Dog Club" : has ? "Add a dog" : "Add your dog";
-  $("hero-cta").textContent = !inn ? "Join Dog Club" : has ? "Add another dog" : "Add your dog";
+  $("nav-cta").textContent = !inn ? "Join The Dog Club" : has ? "Add a dog" : "Add your dog";
+  $("hero-cta").textContent = !inn ? "Join The Dog Club" : has ? "Add another dog" : "Add your dog";
   const me = $("nav-me");
   if (me) {
     const p = state.profile;

@@ -1,4 +1,5 @@
-/* Clubs: small groups of dogs with the same energy. Members join or leave; organisers (admins) add and edit them. */
+/* Clubs: small groups of dogs with the same energy. Members start, join and leave clubs and edit their own;
+   the admin can edit or delete any club. */
 import { sb } from "./config.js";
 import { $, el, button, clean, setMsg, toast, friendly } from "./util.js";
 import { uid } from "./state.js";
@@ -25,10 +26,9 @@ function initials(name) {
 function render(failed) {
   const list = $("club-list");
   list.textContent = "";
-  $("club-add").hidden = !isAdmin();
   if (!clubs.length) {
     list.appendChild(el("p", "empty", failed ? "We couldn't load clubs right now. Reload the page to try again."
-      : isAdmin() ? "No clubs yet. Add the first one." : "The first clubs open soon."));
+      : "No clubs yet. Start the first one: small dogs, big dogs, beach lovers, whoever your crew is."));
     return;
   }
   clubs.forEach((c) => {
@@ -45,13 +45,13 @@ function render(failed) {
     j.setAttribute("aria-pressed", String(!!c.joined));
     j.setAttribute("aria-label", (c.joined ? "Leave " : "Join ") + c.name);
     a.appendChild(j);
-    if (isAdmin()) a.appendChild(button("linkish small", "Edit club", () => openEditor(c)));
+    if (isAdmin() || c.mine) a.appendChild(button("linkish small", "Edit club", () => openEditor(c)));
     list.appendChild(a);
   });
 }
 
 async function toggle(c, btn) {
-  if (!uid()) { openAuth("signup", "Join Dog Club free, then join as many clubs as you like."); return; }
+  if (!uid()) { openAuth("signup", "Join The Dog Club free, then join as many clubs as you like."); return; }
   btn.disabled = true;
   const r = c.joined
     ? await sb.from("club_members").delete().eq("club_id", c.id).eq("user_id", uid())
@@ -65,11 +65,12 @@ async function toggle(c, btn) {
 
 /* ── organisers ── */
 function openEditor(c) {
-  if (!isAdmin()) return;
+  if (!uid()) { openAuth("signup", "Join The Dog Club free to start a club."); return; }
+  if (c && !(isAdmin() || c.mine)) return;
   editing = c || null;
   $("club-form").reset();
   setMsg("club-err", "");
-  $("club-form-title").textContent = c ? "Edit club" : "Add a club";
+  $("club-form-title").textContent = c ? "Edit club" : "Start a club";
   $("club-save").textContent = c ? "Save changes" : "Publish club";
   const del = $("club-delete");
   del.hidden = !c;

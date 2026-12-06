@@ -162,7 +162,7 @@ export function initProfile(onSaved) {
     const name = clean($("acct-name").value, 40);
     const age = validAge($("acct-age").value);
     if (!name) { setMsg("acct-err", "Add your first name."); $("acct-name").focus(); return; }
-    if (age === -1) { setMsg("acct-err", "Dog Club is for people aged " + MIN_AGE + " and over."); $("acct-age").focus(); return; }
+    if (age === -1) { setMsg("acct-err", "The Dog Club is for people aged " + MIN_AGE + " and over."); $("acct-age").focus(); return; }
     if (!age) { setMsg("acct-err", "Add your age in years."); $("acct-age").focus(); return; }
     const instagram = cleanInstagram($("acct-instagram").value);
     if (instagram === null) { setMsg("acct-err", "That doesn't look like an Instagram handle. Use letters, numbers, dots and underscores."); $("acct-instagram").focus(); return; }

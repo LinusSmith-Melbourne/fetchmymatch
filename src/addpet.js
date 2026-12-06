@@ -97,14 +97,14 @@ function draft() {
 function goStep(n) {
   state.step = n;
   $("addpet-form").querySelectorAll(".step").forEach((s) => { s.hidden = +s.getAttribute("data-step") !== n; });
-  $("addpet-heading").textContent = STEPS[n] || "Welcome to Dog Club!";
+  $("addpet-heading").textContent = STEPS[n] || "Welcome to The Dog Club!";
   $("step-label").textContent = n <= 4 ? "Step " + n + " of 4" : "Done";
   $("progress").querySelectorAll("li").forEach((li, i) => { li.className = i < n ? "on" : ""; });
   $("step-nav").hidden = n === 5;
   $("step-back").hidden = n === 1;
   const next = $("step-next");
   next.disabled = false;
-  next.textContent = n === 4 ? "Join Dog Club" : "Next";
+  next.textContent = n === 4 ? "Join The Dog Club" : "Next";
   if (n === 4) {
     const box = $("card-preview");
     box.textContent = "";
@@ -145,7 +145,7 @@ async function publish() {
     track("pet_added");
     $("addpet-done").textContent = failed
       ? failed + " photo" + (failed > 1 ? "s" : "") + " didn't upload. You can add them again from My dogs. Everything else is live."
-      : "You and " + d.name + " are on Dog Club now." + (state.pending.length ? " We're sending the likes you saved." : " Swipe to find a one-on-one meetup, or join a hangout this week.");
+      : "You and " + d.name + " are on The Dog Club now." + (state.pending.length ? " We're sending the likes you saved." : " Swipe to find a one-on-one meetup, or join a hangout this week.");
     goStep(5);
     await loadMine();
     resetBrowse();
@@ -153,7 +153,7 @@ async function publish() {
   } catch (err) {
     setMsg("addpet-err", friendly(err, "We couldn't publish that. Check your connection and try again."));
     btn.disabled = false;
-    btn.textContent = "Join Dog Club";
+    btn.textContent = "Join The Dog Club";
   }
 }
 
@@ -166,7 +166,7 @@ function submit(e) {
     if (!hasPhoto) { setMsg("addpet-err", "Add a photo of yourself, so people know who they're meeting."); return; }
     if (!clean($("me-name").value, 40)) { setMsg("addpet-err", "Add your first name."); $("me-name").focus(); return; }
     const age = validAge($("me-age").value);
-    if (age === -1) { setMsg("addpet-err", "Dog Club is for people aged " + MIN_AGE + " and over."); $("me-age").focus(); return; }
+    if (age === -1) { setMsg("addpet-err", "The Dog Club is for people aged " + MIN_AGE + " and over."); $("me-age").focus(); return; }
     if (!age) { setMsg("addpet-err", "Add your age in years."); $("me-age").focus(); return; }
     if (cleanInstagram($("me-instagram").value) === null) {
       setMsg("addpet-err", "That doesn't look like an Instagram handle. Use letters, numbers, dots and underscores."); $("me-instagram").focus(); return;

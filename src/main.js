@@ -1,4 +1,4 @@
-/* Dog Club: start-up. Each feature lives in its own module. */
+/* The Dog Club: start-up. Each feature lives in its own module. */
 import "./styles.css";
 import { sb } from "./config.js";
 import { state, uid } from "./state.js";

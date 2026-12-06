@@ -1,4 +1,4 @@
-/* Dog Club service worker: works offline and loads faster on repeat visits.
+/* The Dog Club service worker: works offline and loads faster on repeat visits.
    Pages: network first, falling back to the last copy. Built files (/assets/, hashed):
    cache first. Images and icons: cached copy, refreshed in the background.
    Database and login requests are never cached. */

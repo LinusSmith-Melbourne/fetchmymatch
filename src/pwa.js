@@ -16,7 +16,7 @@ export function initPwa() {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferred = e;
-    $("install-text").textContent = "Install Dog Club on this device: its own icon, opens full-screen, works offline.";
+    $("install-text").textContent = "Install The Dog Club on this device: its own icon, opens full-screen, works offline.";
     $("install-btn").hidden = false;
     box.hidden = false;
   });

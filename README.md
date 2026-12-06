@@ -1,4 +1,4 @@
-# Dog Club
+# The Dog Club
 
 **Where dogs and people make friends.** Made for 18–35s (everyone 18+ is welcome).
 Two ways to meet: **swipe to match** for one-on-one meetups, and **weekly hangouts** at parks near you, plus **clubs** for dogs with the same energy.
@@ -11,8 +11,9 @@ Live: https://fetchmymatch.netlify.app (the address and app ID still use the old
 - **Join** in four steps: **about you** (your photo, first name, age 18+), **your dog** (name, breed, age, energy, up to 6 photos: JPG, PNG, **HEIC**, **PDF**), **what you're after** + **postcode/suburb**, then check your card. Every dog card shows the owner's photo, first name and age.
 - **Browse and swipe without an account.** Dogs are shown **nearest first** from an Australian postcode, 24 at a time, with an optional distance limit (5–100 km). Guests' likes are saved and sent once they join.
 - **Swipe to match:** the database picks the deck (unseen, compatible, nearest first, never blocked owners). A mutual like opens a **private chat** with meetup suggestions. **Members never see each other's email.**
-- **Weekly hangouts:** the next three weeks of hangouts, nearest first, with who's going (members see photos and first names). Weekly hangouts roll forward automatically. Members tap **I'm going**; **organisers (admins)** add, edit and cancel hangouts on the site.
-- **Clubs:** join or leave with one tap; organisers add, edit and delete clubs.
+- **Weekly hangouts:** the next three weeks of hangouts, nearest first, with who's going (members see photos and first names). Weekly hangouts roll forward automatically. **Any member can host a hangout** (up to 5 upcoming, 5 a day) and edit or cancel their own; members tap **I'm going**. The **admin** can edit or cancel anyone's.
+- **Clubs:** any member can start a club (up to 3) and edit their own; join or leave with one tap. The admin can edit or delete any club.
+- **Instagram:** owners can add their @handle (optional); it's shown on their dog's card.
 - **Accounts:** instant sign-up, log in, password reset, edit photo/name/age, change password, delete account (removes everything).
 - **Safety:** report/block; 3 reports hide a dog automatically; chat reports keep a copy for review.
 - **App:** installable web app (offline page, home-screen icon) and native Android/iPhone apps.
@@ -57,7 +58,7 @@ Login settings: email + password, **instant sign-up (email confirmation off**, b
 
 ## Day-to-day
 
-- **Make someone an organiser** (can add hangouts and clubs): SQL Editor → `update profiles set is_admin = true where id = (select id from auth.users where email = '…');`
+- **Make someone an admin** (can edit or cancel anyone's hangouts and clubs): SQL Editor → `update profiles set is_admin = true where id = (select id from auth.users where email = '…');`
 - **Who's going to hangouts:** `select * from hangout_rsvp_review;`
 - **Sign-ups:** SQL Editor → `select * from signups;`
 - **Funnel:** `select * from funnel;` (people reaching each step in the last 30 days: visit → swipe → sign-up → dog → like → match → message, plus RSVPs and club joins)
@@ -74,7 +75,7 @@ The apps load the same code as the website, bundled inside the app. Every change
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 3. In GitHub → repo **Settings → Secrets and variables → Actions**, add `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
 4. Each push now builds a signed **`.aab`**: GitHub → **Actions** → latest run → *Artifacts* → `android-app`.
-5. In Play Console: create the app "Dog Club", fill in the store listing, content rating, **Data safety** (email, first name, age, photos, messages; data can be deleted in-app) and privacy policy (`/privacy`), then upload the `.aab` to **Internal testing** first, then Production.
+5. In Play Console: create the app "The Dog Club", fill in the store listing, content rating, **Data safety** (email, first name, age, photos, messages; data can be deleted in-app) and privacy policy (`/privacy`), then upload the `.aab` to **Internal testing** first, then Production.
 
 ### App Store (iPhone)
 1. Join the **Apple Developer Program** (US$99/year) at developer.apple.com.

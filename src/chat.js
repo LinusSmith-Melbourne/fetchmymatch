@@ -111,7 +111,7 @@ export function openChat(matchId) {
   ph.appendChild(duo(convoPet(row), row.their_owner_name, row.their_owner_avatar, 0, "thumb"));
   $("chat-title").textContent = names(row);
   $("chat-sub").textContent = [clean(row.their_breed, 40), "matched with " + clean(row.my_pet_name, 40)].filter(Boolean).join(" · ");
-  $("chat-contact").textContent = "Keep your conversation here. For everyone's safety, Dog Club never shares email addresses or other contact details. Meet somewhere public for the first time.";
+  $("chat-contact").textContent = "Keep your conversation here. For everyone's safety, The Dog Club never shares email addresses or other contact details. Meet somewhere public for the first time.";
   $("chat-suggest").textContent = "";
   $("chat-menu").hidden = true;
   $("chat-options").setAttribute("aria-expanded", "false");

@@ -90,13 +90,14 @@ export function friendly(err, fallback) {
   if ((err && err.code === "over_email_send_rate_limit") || /email rate limit/i.test(m))
     return "Lots of people are joining right now, so we can't send that email yet. Please try again in a few minutes.";
   if (/rate limit|too many|over_request_rate_limit|429/i.test(m) || (err && err.status === 429))
-    return "Dog Club is very busy right now. Please wait a moment and try again.";
-  if (/age_check|profiles_age|check constraint.*age/i.test(m)) return "Dog Club is for people aged 18 and over.";
-  if (/Only admins|row-level security.*(hangouts|clubs)/i.test(m)) return "Only Dog Club organisers can do that.";
+    return "The Dog Club is very busy right now. Please wait a moment and try again.";
+  if (/age_check|profiles_age|check constraint.*age/i.test(m)) return "The Dog Club is for people aged 18 and over.";
+  if (/Only admins|row-level security.*(hangouts|clubs)/i.test(m)) return "Only The Dog Club organisers can do that.";
+  if (/^You can (host|add|start) up to/.test(m) || /^Hangouts can be up to/.test(m)) return m;
   if (/Daily swipe limit/i.test(m)) return "That's your swipes for today. Come back tomorrow!";
-  if (/not available/i.test(m)) return "That dog isn't on Dog Club any more.";
+  if (/not available/i.test(m)) return "That dog isn't on The Dog Club any more.";
   if (/size|payload|too large/i.test(m)) return "That photo is too big. Pick a smaller one.";
-  if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "We couldn't reach Dog Club. Check your connection and try again.";
+  if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "We couldn't reach The Dog Club. Check your connection and try again.";
   return fallback;
 }
 

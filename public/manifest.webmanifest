@@ -1,6 +1,6 @@
 {
-  "name": "Dog Club",
-  "short_name": "Dog Club",
+  "name": "The Dog Club",
+  "short_name": "The Dog Club",
   "description": "Where dogs and people make friends: swipe to match for one-on-one meetups, and join weekly hangouts near you.",
   "start_url": "/",
   "display": "standalone",
