@@ -1,4 +1,4 @@
-/* Fetch my Match: start-up. Each feature lives in its own module. */
+/* Dog Club: start-up. Each feature lives in its own module. */
 import "./styles.css";
 import { sb } from "./config.js";
 import { state, uid } from "./state.js";
@@ -10,6 +10,8 @@ import { initEditPet } from "./editpet.js";
 import { initSwipe } from "./swipe.js";
 import { initChat } from "./chat.js";
 import { initReport } from "./report.js";
+import { initHangouts } from "./hangouts.js";
+import { initClubs } from "./clubs.js";
 import { initNative } from "./native.js";
 import { initPwa } from "./pwa.js";
 import { track } from "./analytics.js";
@@ -22,6 +24,9 @@ initEditPet();
 initSwipe();
 initChat();
 initReport();
+initHangouts();
+initClubs();
+drawTufts();
 initPwa();
 initNative({ anyOpen, closeModals });
 renderNav();
@@ -45,3 +50,17 @@ sb.auth.getSession().then(async (r) => {
   else await resetBrowse();
   if (fromEmailLink) history.replaceState(null, "", location.pathname);
 });
+
+/* little grass tufts along the hill in the hero */
+function drawTufts() {
+  const g = document.getElementById("tufts");
+  if (!g) return;
+  let d = "";
+  for (let i = 0; i < 16; i++) {
+    const x = 20 + i * 37 + (i % 3) * 6, y = 400 + ((i * 53) % 50);
+    d += `M${x} ${y}l-6 -14M${x} ${y}l0 -18M${x} ${y}l6 -14`;
+  }
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", d);
+  g.appendChild(path);
+}

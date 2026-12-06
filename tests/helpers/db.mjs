@@ -39,6 +39,8 @@ export const TEST_DOMAIN = "fetchmymatch.test";
 export async function cleanup() {
   await sql(`delete from public.chat_reports where reporter_id in (select id from auth.users where email like '%@${TEST_DOMAIN}')
                 or reported_user_id in (select id from auth.users where email like '%@${TEST_DOMAIN}');
+             delete from public.hangouts where title like 'E2E %';
+             delete from public.clubs where name like 'E2E %';
              delete from auth.users where email like '%@${TEST_DOMAIN}';`);
 }
 

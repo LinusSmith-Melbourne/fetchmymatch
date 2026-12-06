@@ -1,11 +1,12 @@
 {
-  "name": "Fetch my Match",
-  "short_name": "FetchMatch",
-  "description": "Matchmaking for pets who love to play: playmates, walk buddies and sweethearts nearby.",
+  "name": "Dog Club",
+  "short_name": "Dog Club",
+  "description": "Where dogs and people make friends: swipe to match for one-on-one meetups, and join weekly hangouts near you.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFF6E0",
-  "theme_color": "#FFF6E0",
+  "background_color": "#F2F7EF",
+  "theme_color": "#1E8A4C",
+  "categories": ["social", "lifestyle"],
   "icons": [
     { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" },

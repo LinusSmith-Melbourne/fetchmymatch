@@ -5,9 +5,9 @@ declare
 begin
   insert into auth.users (id, email, aud, role) values
     (ua,'a@test.invalid','authenticated','authenticated'),(ub,'b@test.invalid','authenticated','authenticated'),(uc,'c@test.invalid','authenticated','authenticated');
-  insert into public.pets (owner_id,name,species,looking) values (ua,'Biscuit','Dog','{Playmates}') returning id into a1;
-  insert into public.pets (owner_id,name,species,looking) values (ub,'Noodle','Dog','{Playmates}') returning id into b1;
-  insert into public.pets (owner_id,name,species,looking) values (uc,'Olive','Cat','{Playmates}') returning id into c1;
+  insert into public.pets (owner_id,name,species,looking) values (ua,'Biscuit','Dog','{One-on-one meetups}') returning id into a1;
+  insert into public.pets (owner_id,name,species,looking) values (ub,'Noodle','Dog','{One-on-one meetups}') returning id into b1;
+  insert into public.pets (owner_id,name,species,looking) values (uc,'Olive','Cat','{One-on-one meetups}') returning id into c1;
 
   -- before matching, nobody can message
   perform set_config('request.jwt.claims', json_build_object('sub',ua,'role','authenticated')::text, true);

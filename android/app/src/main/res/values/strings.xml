@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Fetch my Match</string>
-    <string name="title_activity_main">Fetch my Match</string>
+    <string name="app_name">Dog Club</string>
+    <string name="title_activity_main">Dog Club</string>
     <string name="package_name">com.fetchmymatch.app</string>
     <string name="custom_url_scheme">com.fetchmymatch.app</string>
 </resources>

@@ -10,10 +10,27 @@ import { startAddPet } from "./addpet.js";
 import { startSwipe, showTop } from "./swipe.js";
 import { renderGrid } from "./pets.js";
 import { track } from "./analytics.js";
+import { avatar } from "./profile.js";
 
 function convoPet(row) {
   return { name: row.their_pet_name, breed: row.their_breed, photos: row.their_photo_path ? [{ path: row.their_photo_path }] : [] };
 }
+
+/* dog photo with the owner's face in the corner */
+function duo(pet, ownerName, ownerAvatar, i, cls) {
+  const w = el("div", "thumb-wrap");
+  w.appendChild(photoEl(pet, i, 0, cls, true));
+  if (ownerName || ownerAvatar) w.appendChild(avatar(ownerName, ownerAvatar));
+  return w;
+}
+
+/* "Omar & Noodle" */
+function names(row) {
+  const o = clean(row.their_owner_name, 40), d = clean(row.their_pet_name, 40);
+  return o ? o + " & " + d : d;
+}
+
+const SUGGEST = ["Walk this weekend?", "Coffee and a lap of the park?", "Which park do you go to?", "Coming to a hangout this week?"];
 
 /* ── conversation list + unread badge ── */
 let convoLoading = null;
@@ -52,24 +69,24 @@ function drawConversations() {
   const list = $("matches-list");
   list.textContent = "";
   if (!myPets().length) {
-    list.appendChild(el("p", null, "Add your pet and start swiping. When two pets like each other, you can chat here."));
-    list.appendChild(button("btn btn-red", "Add your pet", startAddPet));
+    list.appendChild(el("p", null, "Add your dog and start swiping. When you like each other, you can chat here and plan a meetup."));
+    list.appendChild(button("btn btn-red", "Add your dog", startAddPet));
     return;
   }
   if (!state.convos.length) {
-    list.appendChild(el("p", null, "No matches yet. Keep swiping! When a pet you liked likes yours back, you can chat here."));
+    list.appendChild(el("p", null, "No matches yet. Keep swiping! When someone you liked likes you back, you can chat here."));
     list.appendChild(button("btn btn-red", "Start swiping", startSwipe));
     return;
   }
   state.convos.forEach((c, i) => {
     const item = button("list-item convo" + (c.unread ? " unread" : ""), null, () => openChat(c.match_id));
-    item.appendChild(photoEl(convoPet(c), i, 0, "thumb"));
+    item.appendChild(duo(convoPet(c), c.their_owner_name, c.their_owner_avatar, i, "thumb"));
     const info = el("div", "list-info");
     const top = el("div", "convo-top");
-    top.appendChild(el("strong", null, clean(c.their_pet_name, 40)));
+    top.appendChild(el("strong", null, names(c)));
     top.appendChild(el("span", "convo-time", shortTime(c.last_at || c.matched_at)));
     info.appendChild(top);
-    info.appendChild(el("span", "meta", "Matched with " + clean(c.my_pet_name, 40) + (c.their_owner_name ? " · " + clean(c.their_owner_name, 40) : "")));
+    info.appendChild(el("span", "meta", "Matched with " + clean(c.my_pet_name, 40) + (c.their_area ? " · " + clean(c.their_area, 60).split(",")[0] : "")));
     info.appendChild(el("span", "preview-line", c.last_body ? (c.last_mine ? "You: " : "") + c.last_body : "New match! Say hi."));
     item.appendChild(info);
     if (c.unread) { const bd = el("span", "badge", String(c.unread)); bd.setAttribute("aria-label", c.unread + " unread"); item.appendChild(bd); }
@@ -91,10 +108,11 @@ export function openChat(matchId) {
   state.chat = { id: matchId, row, msgs: [], seen: {}, channel: null };
   const ph = $("chat-photo");
   ph.textContent = "";
-  ph.appendChild(photoEl(convoPet(row), 0, 0, "thumb"));
-  $("chat-title").textContent = clean(row.their_pet_name, 40);
-  $("chat-sub").textContent = [clean(row.their_owner_name, 40), "matched with " + clean(row.my_pet_name, 40)].filter(Boolean).join(" · ");
-  $("chat-contact").textContent = "Keep your conversation here. For everyone's safety, Fetch my Match never shares email addresses or other contact details.";
+  ph.appendChild(duo(convoPet(row), row.their_owner_name, row.their_owner_avatar, 0, "thumb"));
+  $("chat-title").textContent = names(row);
+  $("chat-sub").textContent = [clean(row.their_breed, 40), "matched with " + clean(row.my_pet_name, 40)].filter(Boolean).join(" · ");
+  $("chat-contact").textContent = "Keep your conversation here. For everyone's safety, Dog Club never shares email addresses or other contact details. Meet somewhere public for the first time.";
+  $("chat-suggest").textContent = "";
   $("chat-menu").hidden = true;
   $("chat-options").setAttribute("aria-expanded", "false");
   const un = $("chat-unmatch");
@@ -146,8 +164,10 @@ function drawChat() {
   const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.textContent = "";
   const msgs = state.chat.msgs;
+  drawSuggestions();
   if (!msgs.length) {
-    log.appendChild(el("p", "chat-empty", "You matched! Say hi to " + clean(state.chat.row.their_pet_name, 40) + "'s owner here and plan a meetup somewhere public."));
+    const who = clean(state.chat.row.their_owner_name, 40) || clean(state.chat.row.their_pet_name, 40) + "'s owner";
+    log.appendChild(el("p", "chat-empty", "You matched! Say hi to " + who + " and plan a meetup somewhere public."));
     return;
   }
   let lastDay = "";
@@ -166,6 +186,19 @@ function drawChat() {
     log.appendChild(b);
   });
   if (nearBottom || msgs.length < 15 || msgs[msgs.length - 1].sender_id === uid()) log.scrollTop = log.scrollHeight;
+}
+
+/* quick ideas until I've sent a message */
+function drawSuggestions() {
+  const box = $("chat-suggest");
+  box.textContent = "";
+  if (!state.chat || state.chat.msgs.some((m) => m.sender_id === uid())) return;
+  SUGGEST.forEach((t) => box.appendChild(button(null, t, () => {
+    const input = $("chat-input");
+    input.value = t;
+    autoGrow();
+    input.focus();
+  })));
 }
 
 let readTimer = null;
@@ -260,11 +293,13 @@ export function unsubscribeInbox() {
 /* ── the "It's a match!" moment ── */
 export function celebrate(p) {
   const me = petById(state.activePet);
+  const prof = state.profile || {};
   const photos = $("match-photos");
   photos.textContent = "";
-  if (me) photos.appendChild(photoEl(me, 0, 0, "match-photo"));
-  photos.appendChild(photoEl(p, 1, 0, "match-photo"));
-  $("match-text").textContent = (me ? me.name : "Your pet") + " and " + p.name + " both said yes. Say hi and plan a meetup somewhere public.";
+  if (me) photos.appendChild(duo(me, prof.display_name, prof.avatar_path, 0, "match-photo"));
+  photos.appendChild(duo(p, p.owner && p.owner.name, p.owner && p.owner.avatar, 1, "match-photo"));
+  const them = p.owner && p.owner.name ? p.owner.name + " and " + p.name : p.name;
+  $("match-text").textContent = "You and " + them + " both said yes. Say hi and plan a one-on-one meetup somewhere public.";
   $("match-contact").textContent = "";
   state.matchPet = p.id;
   track("match");

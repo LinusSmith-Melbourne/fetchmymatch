@@ -1,6 +1,6 @@
-/* Add a pet in four short steps: who, photos, looking for + postcode, check the card. */
-import { sb, SPECIES, MAX_PHOTOS, MAX_PETS } from "./config.js";
-import { $, clean, setMsg, toast, store, looksOf, formatAge, friendly } from "./util.js";
+/* Join flow in four short steps: about you (photo, name, age), your dog, what you're after + postcode, check the card. */
+import { sb, ENERGY, MAX_PHOTOS, MAX_PETS, MIN_AGE } from "./config.js";
+import { $, clean, setMsg, toast, store, looksOf, formatAge, friendly, publicUrl } from "./util.js";
 import { state, uid, myPets } from "./state.js";
 import { openModal, registerAction } from "./modals.js";
 import { card } from "./cards.js";
@@ -11,17 +11,24 @@ import { openAuth } from "./auth.js";
 import { sendPendingLikes } from "./swipe.js";
 import { showMyPets } from "./editpet.js";
 import { track } from "./analytics.js";
+import { saveProfile, validAge, pickAvatar, drawAvatarPreview, AVATAR_ACCEPT } from "./profile.js";
 
-const STEPS = { 1: "Who's your pet?", 2: "Show them off", 3: "Where and what for?", 4: "Check their card", 5: "" };
+const STEPS = { 1: "About you", 2: "Your dog", 3: "What are you after?", 4: "Check your card", 5: "" };
 let picker = null;
+let mePhoto = null; // { thumb, src } picked in step 1
+
+function profileComplete() {
+  const p = state.profile || {};
+  return !!(p.display_name && p.age && p.avatar_path);
+}
 
 export function startAddPet() {
   if (!uid()) {
     state.afterAuth = "addpet";
-    openAuth("signup", "Create a free account first. Then you'll add your pet in four quick steps.");
+    openAuth("signup", "Create a free account first. Then add your photo and your dog in four quick steps.");
     return;
   }
-  if (myPets().length >= MAX_PETS) { toast("Each account can list up to 5 pets."); showMyPets(); return; }
+  if (myPets().length >= MAX_PETS) { toast("Each account can list up to 5 dogs."); showMyPets(); return; }
   if (state.step === 5 || state.step === 1) resetAddPet();
   openModal("m-addpet");
 }
@@ -33,7 +40,14 @@ function resetAddPet() {
   drawNewPhotos();
   const pc = savedPostcode() || (myPets()[0] && myPets()[0].postcode) || "";
   picker.set(pc, "");
-  goStep(1);
+  if (mePhoto) URL.revokeObjectURL(mePhoto.src);
+  mePhoto = null;
+  const p = state.profile || {};
+  $("me-name").value = p.display_name || "";
+  $("me-age").value = p.age || "";
+  drawAvatarPreview($("me-preview"), publicUrl(p.avatar_path));
+  $("pet-energy").value = "Playful";
+  goStep(profileComplete() ? 2 : 1);
 }
 
 function drawNewPhotos(busy) {
@@ -47,25 +61,29 @@ function drawNewPhotos(busy) {
       list.forEach((x) => { if (x && state.newPhotos.length < MAX_PHOTOS) state.newPhotos.push(x); });
       setMsg("addpet-err", photoProblem(errs));
       drawNewPhotos();
-      if (state.step === 2) $("step-next").textContent = "Next";
     },
     remove(i) {
       URL.revokeObjectURL(state.newPhotos[i].src);
       state.newPhotos.splice(i, 1);
       drawNewPhotos();
-      if (state.step === 2 && !state.newPhotos.length) $("step-next").textContent = "Skip for now";
     },
     cover(i) { state.newPhotos.unshift(state.newPhotos.splice(i, 1)[0]); drawNewPhotos(); }
   }, busy);
 }
 
 function draft() {
-  const sp = clean($("pet-species").value, 20);
   const loc = picker.value();
+  const en = $("pet-energy").value;
+  const p = state.profile || {};
   return {
     id: "preview", owner_id: uid(),
-    name: clean($("pet-name").value, 40) || "Your pet",
-    species: SPECIES.includes(sp) ? sp : "Other",
+    name: clean($("pet-name").value, 40) || "Your dog",
+    species: "Dog", energy: ENERGY.includes(en) ? en : null,
+    owner: {
+      name: clean($("me-name").value, 40) || p.display_name || "",
+      age: validAge($("me-age").value) > 0 ? validAge($("me-age").value) : (p.age || null),
+      avatar: mePhoto ? mePhoto.src : (p.avatar_path || null)
+    },
     breed: clean($("pet-breed").value, 40), age: formatAge($("pet-age").value),
     tag: clean($("pet-tag").value, 30), bio: clean($("pet-bio").value, 300),
     looking: looksOf($("addpet-form"), "look"),
@@ -77,14 +95,14 @@ function draft() {
 function goStep(n) {
   state.step = n;
   $("addpet-form").querySelectorAll(".step").forEach((s) => { s.hidden = +s.getAttribute("data-step") !== n; });
-  $("addpet-heading").textContent = STEPS[n] || (draft().name + " is live!");
+  $("addpet-heading").textContent = STEPS[n] || "Welcome to Dog Club!";
   $("step-label").textContent = n <= 4 ? "Step " + n + " of 4" : "Done";
   $("progress").querySelectorAll("li").forEach((li, i) => { li.className = i < n ? "on" : ""; });
   $("step-nav").hidden = n === 5;
   $("step-back").hidden = n === 1;
   const next = $("step-next");
   next.disabled = false;
-  next.textContent = n === 4 ? "Publish my pet" : (n === 2 && !state.newPhotos.length ? "Skip for now" : "Next");
+  next.textContent = n === 4 ? "Join Dog Club" : "Next";
   if (n === 4) {
     const box = $("card-preview");
     box.textContent = "";
@@ -94,14 +112,21 @@ function goStep(n) {
 }
 
 async function publish() {
-  if (!uid()) { openAuth("login", "Your session ended. Log in to publish your pet."); return; }
+  if (!uid()) { openAuth("login", "Your session ended. Log in to finish joining."); return; }
   const d = draft();
   const btn = $("step-next");
   btn.disabled = true;
   btn.textContent = "Publishing…";
   try {
+    const p = state.profile || {};
+    const name = clean($("me-name").value, 40), age = validAge($("me-age").value);
+    if (mePhoto || name !== p.display_name || age !== p.age) {
+      await saveProfile({ name, age, photo: mePhoto });
+      if (mePhoto) URL.revokeObjectURL(mePhoto.src);
+      mePhoto = null;
+    }
     const r = await sb.from("pets").insert({
-      name: d.name, species: d.species, breed: d.breed || null, age: d.age || null,
+      name: d.name, species: "Dog", energy: d.energy, breed: d.breed || null, age: d.age || null,
       tag: d.tag || null, bio: d.bio || null, looking: d.looking,
       postcode: d.postcode || null, area: d.area || null
     }).select("id").single();
@@ -116,8 +141,8 @@ async function publish() {
     store("fmm-active-pet", petId);
     track("pet_added");
     $("addpet-done").textContent = failed
-      ? failed + " photo" + (failed > 1 ? "s" : "") + " didn't upload. You can add them again from My pets. Everything else is live."
-      : d.name + "'s card is on Fetch my Match now." + (state.pending.length ? " We're sending the likes you saved." : " Start swiping to find them a match.");
+      ? failed + " photo" + (failed > 1 ? "s" : "") + " didn't upload. You can add them again from My dogs. Everything else is live."
+      : "You and " + d.name + " are on Dog Club now." + (state.pending.length ? " We're sending the likes you saved." : " Swipe to find a one-on-one meetup, or join a hangout this week.");
     goStep(5);
     await loadMine();
     resetBrowse();
@@ -125,7 +150,7 @@ async function publish() {
   } catch (err) {
     setMsg("addpet-err", friendly(err, "We couldn't publish that. Check your connection and try again."));
     btn.disabled = false;
-    btn.textContent = "Publish my pet";
+    btn.textContent = "Join Dog Club";
   }
 }
 
@@ -134,13 +159,20 @@ function submit(e) {
   setMsg("addpet-err", "");
   const form = $("addpet-form");
   if (state.step === 1) {
-    if (!clean($("pet-name").value, 40)) { setMsg("addpet-err", "Add your pet's name."); $("pet-name").focus(); return; }
+    const hasPhoto = mePhoto || (state.profile && state.profile.avatar_path);
+    if (!hasPhoto) { setMsg("addpet-err", "Add a photo of yourself, so people know who they're meeting."); return; }
+    if (!clean($("me-name").value, 40)) { setMsg("addpet-err", "Add your first name."); $("me-name").focus(); return; }
+    const age = validAge($("me-age").value);
+    if (age === -1) { setMsg("addpet-err", "Dog Club is for people aged " + MIN_AGE + " and over."); $("me-age").focus(); return; }
+    if (!age) { setMsg("addpet-err", "Add your age in years."); $("me-age").focus(); return; }
     goStep(2);
-  } else if (state.step === 2) goStep(3);
-  else if (state.step === 3) {
-    if (!looksOf(form, "look").length) { setMsg("addpet-err", "Pick at least one thing your pet is looking for."); return; }
+  } else if (state.step === 2) {
+    if (!clean($("pet-name").value, 40)) { setMsg("addpet-err", "Add your dog's name."); $("pet-name").focus(); return; }
+    goStep(3);
+  } else if (state.step === 3) {
+    if (!looksOf(form, "look").length) { setMsg("addpet-err", "Pick at least one thing you're after."); return; }
     const loc = picker.value();
-    if (!loc.postcode) { setMsg("addpet-err", "Add your 4-digit postcode so nearby pets can find you."); $("pet-postcode").focus(); return; }
+    if (!loc.postcode) { setMsg("addpet-err", "Add your 4-digit postcode so nearby dogs can find you."); $("pet-postcode").focus(); return; }
     if (!picker.ready()) { setMsg("addpet-err", "We don't recognise that postcode. Check the 4 digits."); return; }
     goStep(4);
   } else if (state.step === 4) publish();
@@ -150,6 +182,15 @@ export function initAddPet() {
   picker = postcodePicker($("pet-postcode"), $("pet-suburb"), $("pet-suburb-hint"));
   $("addpet-form").addEventListener("submit", submit);
   $("step-back").addEventListener("click", () => goStep(Math.max(1, state.step - 1)));
+  $("me-photo").accept = AVATAR_ACCEPT;
+  $("me-photo").addEventListener("change", async () => {
+    setMsg("addpet-err", "");
+    const ph = await pickAvatar($("me-photo"), "addpet-err");
+    if (!ph) return;
+    if (mePhoto) URL.revokeObjectURL(mePhoto.src);
+    mePhoto = ph;
+    drawAvatarPreview($("me-preview"), ph.src);
+  });
   drawNewPhotos();
   goStep(1);
   registerAction("addpet", startAddPet);

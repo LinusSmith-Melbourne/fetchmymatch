@@ -20,7 +20,7 @@ export async function initNative({ anyOpen, closeModals }) {
     ]);
     App.addListener("backButton", () => { if (anyOpen()) closeModals(); else App.exitApp(); });
     if (Capacitor.getPlatform() === "android") {
-      await StatusBar.setBackgroundColor({ color: "#FFF6E0" }).catch(() => {});
+      await StatusBar.setBackgroundColor({ color: "#FFFFFF" }).catch(() => {});
     }
     await StatusBar.setStyle({ style: Style.Light }).catch(() => {});
     await SplashScreen.hide().catch(() => {});

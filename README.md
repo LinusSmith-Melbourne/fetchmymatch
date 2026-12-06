@@ -1,18 +1,20 @@
-# Fetch my Match
+# Dog Club
 
-The matchmaking app for pets who love to play: playmates, walk buddies and sweethearts nearby.
+**Where dogs and people make friends.** Made for 18–35s (everyone 18+ is welcome).
+Two ways to meet: **swipe to match** for one-on-one meetups, and **weekly hangouts** at parks near you, plus **clubs** for dogs with the same energy.
 Website on **Netlify**, accounts/data/photos/chat on **Supabase**, App Store and Google Play apps via **Capacitor**.
 
-Live: https://fetchmymatch.netlify.app
+Live: https://fetchmymatch.netlify.app (the address and app ID still use the old name, Fetch my Match, until a new domain is set up)
 
 ## What it does
 
-- **Browse and swipe without an account.** Pets are shown **nearest first** from an Australian postcode, 24 at a time ("Show more"), with an optional distance limit (5–100 km). Guests' likes are saved and sent once their pet is live.
-- **Accounts** with email and password: instant sign-up, log in, password reset, change name/password, log out, delete account (removes everything).
-- **Add a pet** in four steps: details, **up to 6 photos** (JPG, PNG, **HEIC**, **PDF**; converted to JPG in the browser with a thumbnail), what they're looking for, **postcode + suburb**. Ages like `6` show as "6 years".
-- **Swipe deck** chosen by the database: unseen, compatible (looking for the same things), nearest first, never blocked owners.
-- **Matches and chat:** live messages, unread badges, unmatch, report a chat. **Owners never see each other's email**; they only talk in the built-in chat.
-- **Safety:** report/block pets; 3 reports hide a pet automatically; chat reports keep a copy for review.
+- **Join** in four steps: **about you** (your photo, first name, age 18+), **your dog** (name, breed, age, energy, up to 6 photos: JPG, PNG, **HEIC**, **PDF**), **what you're after** + **postcode/suburb**, then check your card. Every dog card shows the owner's photo, first name and age.
+- **Browse and swipe without an account.** Dogs are shown **nearest first** from an Australian postcode, 24 at a time, with an optional distance limit (5–100 km). Guests' likes are saved and sent once they join.
+- **Swipe to match:** the database picks the deck (unseen, compatible, nearest first, never blocked owners). A mutual like opens a **private chat** with meetup suggestions. **Members never see each other's email.**
+- **Weekly hangouts:** the next three weeks of hangouts, nearest first, with who's going (members see photos and first names). Weekly hangouts roll forward automatically. Members tap **I'm going**; **organisers (admins)** add, edit and cancel hangouts on the site.
+- **Clubs:** join or leave with one tap; organisers add, edit and delete clubs.
+- **Accounts:** instant sign-up, log in, password reset, edit photo/name/age, change password, delete account (removes everything).
+- **Safety:** report/block; 3 reports hide a dog automatically; chat reports keep a copy for review.
 - **App:** installable web app (offline page, home-screen icon) and native Android/iPhone apps.
 - **Analytics:** anonymous funnel (no names, emails or IPs).
 
@@ -21,7 +23,7 @@ Live: https://fetchmymatch.netlify.app
 | Path | What it is |
 |---|---|
 | `index.html`, `privacy.html`, `terms.html`, `404.html` | Pages |
-| `src/` | App code, one module per feature: `pets` (browse/paging), `swipe`, `chat`, `addpet`, `editpet`, `auth`, `photos` (HEIC/PDF conversion, thumbnails), `location` (postcodes), `analytics`, `pwa`, `native`, `styles.css` |
+| `src/` | App code, one module per feature: `pets` (browse/paging), `swipe`, `chat`, `addpet` (join flow), `editpet`, `profile` (owner photo/name/age), `hangouts`, `clubs`, `auth`, `photos` (HEIC/PDF conversion, thumbnails), `location` (postcodes), `analytics`, `pwa`, `native`, `styles.css` |
 | `public/` | Static files copied as-is: images, icons, `sw.js` (offline), `manifest.webmanifest`, `robots.txt`, `sitemap.xml` |
 | `supabase/migrations/` | The whole database, in order (tables, rules, functions, storage) |
 | `supabase/seed/au_localities.sql` | 18,559 Australian suburbs / 3,170 postcodes with coordinates (GeoNames, CC BY 4.0) |
@@ -41,8 +43,8 @@ Netlify builds automatically on every push to `main` (`npm ci && npm run build`,
 
 ## Tests
 
-- **Database rules** (58 checks; everything runs in a transaction that's undone): `npm run test:sql`
-- **Browser tests** (guest browsing by postcode and paging, sign-up, HEIC+PDF photos, postcode → suburb, nearest-first deck, match → chat, no emails shown, account deletion): `npm run build && npm test`
+- **Database rules** (82 checks; everything runs in a transaction that's undone): `npm run test:sql`
+- **Browser tests** (guest browsing by postcode and paging, join flow with owner photo and age, HEIC+PDF photos, postcode → suburb, owner shown on cards, nearest-first deck, match → chat, no emails shown, hangout RSVP, clubs, account deletion): `npm run build && npm test`
 
 Both need a database: `DATABASE_URL=postgresql://…` (a local Supabase: `supabase start`), or `SUPABASE_PROJECT_REF` plus a Supabase access token. Test accounts always use `@fetchmymatch.test` and are deleted afterwards.
 **GitHub Actions runs everything against a throwaway Supabase on every push**, and builds a test Android APK (download it from the run's *Artifacts*).
@@ -55,9 +57,11 @@ Login settings: email + password, **instant sign-up (email confirmation off**, b
 
 ## Day-to-day
 
+- **Make someone an organiser** (can add hangouts and clubs): SQL Editor → `update profiles set is_admin = true where id = (select id from auth.users where email = '…');`
+- **Who's going to hangouts:** `select * from hangout_rsvp_review;`
 - **Sign-ups:** SQL Editor → `select * from signups;`
-- **Funnel:** `select * from funnel;` (people reaching each step in the last 30 days: visit → swipe → sign-up → pet → like → match → message)
-- **Reports:** Table Editor → `reports`; chats: `select * from chat_report_review;`. Un-hide a pet: `update pets set hidden = false where id = '…';`
+- **Funnel:** `select * from funnel;` (people reaching each step in the last 30 days: visit → swipe → sign-up → dog → like → match → message, plus RSVPs and club joins)
+- **Reports:** Table Editor → `reports`; chats: `select * from chat_report_review;`. Un-hide a dog: `update pets set hidden = false where id = '…';`
 - **Remove a person:** Authentication → Users → delete (everything attached is deleted).
 
 ## App stores
@@ -70,7 +74,7 @@ The apps load the same code as the website, bundled inside the app. Every change
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 3. In GitHub → repo **Settings → Secrets and variables → Actions**, add `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
 4. Each push now builds a signed **`.aab`**: GitHub → **Actions** → latest run → *Artifacts* → `android-app`.
-5. In Play Console: create the app "Fetch my Match", fill in the store listing, content rating, **Data safety** (email, name, photos, messages; data can be deleted in-app) and privacy policy (`/privacy`), then upload the `.aab` to **Internal testing** first, then Production.
+5. In Play Console: create the app "Dog Club", fill in the store listing, content rating, **Data safety** (email, first name, age, photos, messages; data can be deleted in-app) and privacy policy (`/privacy`), then upload the `.aab` to **Internal testing** first, then Production.
 
 ### App Store (iPhone)
 1. Join the **Apple Developer Program** (US$99/year) at developer.apple.com.

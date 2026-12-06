@@ -1,5 +1,5 @@
-/* "My pets", editing a pet (details, postcode, photos) and deleting it. */
-import { sb, BUCKET, SPECIES, MAX_PETS } from "./config.js";
+/* "My dogs", editing a dog (details, postcode, photos) and deleting it. */
+import { sb, BUCKET, ENERGY, MAX_PETS } from "./config.js";
 import { $, el, button, clean, setMsg, toast, store, looksOf, formatAge, friendly, publicUrl } from "./util.js";
 import { state, uid, myPets, petById } from "./state.js";
 import { openModal, registerAction } from "./modals.js";
@@ -17,14 +17,14 @@ export function showMyPets() {
   const list = $("mypets-list");
   list.textContent = "";
   const mine = myPets();
-  if (!mine.length) list.appendChild(el("p", null, "You haven't added a pet yet. It takes about a minute."));
+  if (!mine.length) list.appendChild(el("p", null, "You haven't added a dog yet. It takes about a minute."));
   mine.forEach((p, i) => {
     const row = el("article", "list-item");
     row.appendChild(photoEl(p, i, 0, "thumb", true));
     const info = el("div", "list-info");
     info.appendChild(el("strong", null, p.name));
-    info.appendChild(el("span", "meta", [p.breed || p.species, p.photos.length + (p.photos.length === 1 ? " photo" : " photos")].join(" · ")));
-    if (!p.postcode) info.appendChild(el("span", "warn", "Add a postcode so nearby pets can find " + p.name + "."));
+    info.appendChild(el("span", "meta", [p.breed || p.species, p.energy, p.photos.length + (p.photos.length === 1 ? " photo" : " photos")].filter(Boolean).join(" · ")));
+    if (!p.postcode) info.appendChild(el("span", "warn", "Add a postcode so nearby dogs can find " + p.name + "."));
     if (p.hidden) info.appendChild(el("span", "warn", "Hidden after reports. Contact us if you think this is a mistake."));
     const acts = el("div", "row-actions");
     acts.appendChild(button("btn btn-white btn-small", "Edit", () => editPet(p.id)));
@@ -36,7 +36,7 @@ export function showMyPets() {
     list.appendChild(row);
   });
   $("mypets-add").hidden = mine.length >= MAX_PETS;
-  $("mypets-add").textContent = mine.length ? "Add another pet" : "Add your pet";
+  $("mypets-add").textContent = mine.length ? "Add another dog" : "Add your dog";
   openModal("m-mypets");
 }
 
@@ -49,13 +49,14 @@ export async function editPet(id) {
   $("e-species").value = p.species;
   $("e-breed").value = p.breed;
   $("e-age").value = p.age;
+  $("e-energy").value = p.energy || "";
   $("e-tag").value = p.tag;
   $("e-bio").value = p.bio;
   $("editpet-form").querySelectorAll("input[name='e-look']").forEach((c) => { c.checked = p.looking.includes(c.value); });
   setMsg("editpet-err", "");
   const del = $("editpet-delete");
   del.dataset.confirm = "";
-  del.textContent = "Delete pet";
+  del.textContent = "Delete dog";
   drawEditPhotos();
   openModal("m-editpet");
   await picker.set(p.postcode, p.area);
@@ -107,15 +108,14 @@ async function save(e) {
   const name = clean($("e-name").value, 40);
   const looks = looksOf(form, "e-look");
   const loc = picker.value();
-  if (!name) { setMsg("editpet-err", "Add your pet's name."); return; }
-  if (!looks.length) { setMsg("editpet-err", "Pick at least one thing your pet is looking for."); return; }
+  if (!name) { setMsg("editpet-err", "Add your dog's name."); return; }
+  if (!looks.length) { setMsg("editpet-err", "Pick at least one thing you're after."); return; }
   if ($("e-postcode").value.trim() && !loc.postcode) { setMsg("editpet-err", "Enter a 4-digit Australian postcode."); return; }
   if (loc.postcode && !picker.ready()) { setMsg("editpet-err", "We don't recognise that postcode. Check the 4 digits."); return; }
-  const sp = clean($("e-species").value, 20);
   const btn = $("editpet-save");
   btn.disabled = true;
   const r = await sb.from("pets").update({
-    name, species: SPECIES.includes(sp) ? sp : "Other",
+    name, energy: ENERGY.includes($("e-energy").value) ? $("e-energy").value : null,
     breed: clean($("e-breed").value, 40) || null, age: formatAge($("e-age").value) || null,
     tag: clean($("e-tag").value, 30) || null, bio: clean($("e-bio").value, 300) || null,
     looking: looks, postcode: loc.postcode || null, area: loc.area || null
@@ -148,7 +148,7 @@ async function removePet() {
     resetBrowse();
     toast(p.name + " has been removed.");
     showMyPets();
-  } catch (err) { setMsg("editpet-err", friendly(err, "We couldn't delete that pet.")); }
+  } catch (err) { setMsg("editpet-err", friendly(err, "We couldn't delete that dog.")); }
   b.disabled = false;
 }
 

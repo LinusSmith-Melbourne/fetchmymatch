@@ -80,8 +80,8 @@ export function shortTime(iso) {
 
 export function friendly(err, fallback) {
   const m = (err && (err.message || err.error_description)) || "";
-  if (/up to 5 pets/i.test(m)) return "Each account can list up to 5 pets.";
-  if (/up to 6 photos/i.test(m)) return "Each pet can have up to 6 photos.";
+  if (/up to 5 pets/i.test(m)) return "Each account can list up to 5 dogs.";
+  if (/up to 6 photos/i.test(m)) return "Each dog can have up to 6 photos.";
   if (/postcode list/i.test(m)) return "We don't recognise that postcode. Check the 4 digits and try again.";
   if (/Invalid login credentials/i.test(m)) return "That email and password don't match. Try again, or reset your password.";
   if (/Email not confirmed/i.test(m)) return "Confirm your email first: click the link we sent you, then log in.";
@@ -90,11 +90,13 @@ export function friendly(err, fallback) {
   if ((err && err.code === "over_email_send_rate_limit") || /email rate limit/i.test(m))
     return "Lots of people are joining right now, so we can't send that email yet. Please try again in a few minutes.";
   if (/rate limit|too many|over_request_rate_limit|429/i.test(m) || (err && err.status === 429))
-    return "Fetch my Match is very busy right now. Please wait a moment and try again.";
+    return "Dog Club is very busy right now. Please wait a moment and try again.";
+  if (/age_check|profiles_age|check constraint.*age/i.test(m)) return "Dog Club is for people aged 18 and over.";
+  if (/Only admins|row-level security.*(hangouts|clubs)/i.test(m)) return "Only Dog Club organisers can do that.";
   if (/Daily swipe limit/i.test(m)) return "That's your swipes for today. Come back tomorrow!";
-  if (/not available/i.test(m)) return "That pet isn't on Fetch my Match any more.";
+  if (/not available/i.test(m)) return "That dog isn't on Dog Club any more.";
   if (/size|payload|too large/i.test(m)) return "That photo is too big. Pick a smaller one.";
-  if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "We couldn't reach Fetch my Match. Check your connection and try again.";
+  if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "We couldn't reach Dog Club. Check your connection and try again.";
   return fallback;
 }
 

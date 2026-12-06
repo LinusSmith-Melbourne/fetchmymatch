@@ -9,6 +9,9 @@ import { startSwipe, pickActive, sendPendingLikes } from "./swipe.js";
 import { subscribeInbox, unsubscribeInbox, loadConversations } from "./chat.js";
 import { isNative } from "./native.js";
 import { track } from "./analytics.js";
+import { loadProfile, fillAccountProfile, initProfile } from "./profile.js";
+import { loadHangouts } from "./hangouts.js";
+import { loadClubs } from "./clubs.js";
 
 /* Email links (reset, confirmation) must open the website, also from the app. */
 function redirectUrl() { return (isNative() ? SITE_URL : location.origin) + "/"; }
@@ -87,7 +90,7 @@ async function submit(e) {
       track("signup_done");
       if (r.data.session) { state.afterAuth = state.afterAuth || "addpet"; return; } // signed in straight away
       store("fmm-next", state.afterAuth || "addpet");
-      setMsg("auth-ok", "Almost there! We sent a confirmation link to " + email + ". Open it, and you'll come back here to add your pet.");
+      setMsg("auth-ok", "Almost there! We sent a confirmation link to " + email + ". Open it, and you'll come back here to set up your profile.");
       $("auth-submit").hidden = true;
     } else if (mode === "login") {
       const r = await busyRetry(() => sb.auth.signInWithPassword({ email, password: pw }), btn);
@@ -117,9 +120,12 @@ export async function onSignedIn(fresh) {
   if (fresh) state.welcomed = true;
   await Promise.all([loadProfile(), loadBlocks(), loadMine()]);
   pickActive();
+  renderNav();
   resetBrowse();
   subscribeInbox();
   loadConversations();
+  loadHangouts();
+  loadClubs();
   if (!fresh) return;
   const next = state.afterAuth || recall("fmm-next");
   state.afterAuth = null;
@@ -134,15 +140,12 @@ export async function onSignedIn(fresh) {
 
 export function onSignedOut() {
   state.profile = null; state.blocks = {}; state.activePet = null; state.welcomed = false; state.mine = [];
+  document.body.classList.remove("is-admin");
   unsubscribeInbox();
   renderNav();
   resetBrowse();
-}
-
-async function loadProfile() {
-  if (!uid()) { state.profile = null; return; }
-  const r = await sb.from("profiles").select("display_name").eq("id", uid()).maybeSingle();
-  state.profile = r.data || { display_name: "" };
+  loadHangouts();
+  loadClubs();
 }
 
 export async function loadBlocks() {
@@ -156,7 +159,7 @@ export async function loadBlocks() {
 function showAccount() {
   if (!uid()) { openAuth("login"); return; }
   $("acct-email").textContent = state.user.email || "";
-  $("acct-name").value = (state.profile && state.profile.display_name) || "";
+  fillAccountProfile();
   $("acct-pw").value = "";
   $("acct-del-confirm").value = "";
   setMsg("acct-err", "");
@@ -171,6 +174,7 @@ async function deleteAccount() {
   try {
     const paths = [];
     myPets().forEach((p) => p.photos.forEach((ph) => { paths.push(ph.path); if (ph.thumb_path) paths.push(ph.thumb_path); }));
+    if (state.profile && state.profile.avatar_path) paths.push(state.profile.avatar_path);
     if (paths.length) {
       const s = await sb.storage.from(BUCKET).remove(paths);
       if (s.error) throw s.error;
@@ -202,16 +206,7 @@ export function initAuth() {
     closeModals();
     toast("Password saved. You're logged in.");
   });
-  $("acct-name-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = clean($("acct-name").value, 40);
-    if (!name) { setMsg("acct-err", "Add your first name."); return; }
-    const r = await sb.from("profiles").update({ display_name: name }).eq("id", uid());
-    if (r.error) { setMsg("acct-err", friendly(r.error, "We couldn't save your name.")); return; }
-    state.profile = { display_name: name };
-    setMsg("acct-err", "");
-    toast("Name saved.");
-  });
+  initProfile(() => { renderNav(); resetBrowse(); });
   $("acct-pw-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const pw = $("acct-pw").value;

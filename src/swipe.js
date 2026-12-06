@@ -1,10 +1,10 @@
 /* Swiping. The database picks the deck (unseen, compatible, nearest first);
-   guests can browse-swipe too, and their likes are saved until their pet is live. */
+   guests can browse-swipe too, and their likes are saved until their dog is live. */
 import { sb, DECK_SIZE, DISTANCES } from "./config.js";
 import { $, el, button, setMsg, toast, store, recall, friendly } from "./util.js";
 import { state, uid, myPets, petById, remember } from "./state.js";
 import { openModal, isOpen, ask, registerAction } from "./modals.js";
-import { normalize, photoEl, gallery, cardBody } from "./cards.js";
+import { normalize, photoEl, gallery, cardBody, ownerBadge } from "./cards.js";
 import { savedPostcode } from "./location.js";
 import { openAuth } from "./auth.js";
 import { startAddPet } from "./addpet.js";
@@ -43,12 +43,12 @@ function subtitle() {
   const me = state.activePet ? petById(state.activePet) : null;
   const km = state.deckKm ? "within " + state.deckKm + " km" : "nearest first";
   if (me) {
-    return "Pets looking for " + me.looking.join(" or ").toLowerCase() + ", " + km +
-      (me.postcode ? " of " + me.postcode : " (add a postcode in My pets to see distances)") + ".";
+    return "Dogs and owners near " + me.name + ", " + km +
+      (me.postcode ? " of " + me.postcode : " (add a postcode in My dogs to see distances)") + ". Like each other to plan a one-on-one meetup.";
   }
   const pc = savedPostcode();
-  return (uid() ? "Add your pet to start liking. " : "You're browsing as a guest: like a pet and we'll save it while you create your account. ") +
-    (pc ? "Showing pets near " + pc + "." : "Enter your postcode above the pet list to see pets near you.");
+  return (uid() ? "Add your dog to start liking. " : "You're browsing as a guest: like a dog and we'll save it while you join. ") +
+    (pc ? "Showing dogs near " + pc + "." : "Enter your postcode above the dog list to see dogs near you.");
 }
 
 function reloadDeck() {
@@ -57,7 +57,7 @@ function reloadDeck() {
   $("swipe-sub").textContent = subtitle();
   const deck = $("deck");
   deck.textContent = "";
-  deck.appendChild(el("p", "hint", "Finding pets…"));
+  deck.appendChild(el("p", "hint", "Finding dogs…"));
   refill().then(showTop);
 }
 
@@ -77,7 +77,7 @@ async function refill() {
     });
   }
   fetching = false;
-  if (r.error) { setMsg("swipe-err", friendly(r.error, "We couldn't load pets to swipe. Try again.")); exhausted = true; return; }
+  if (r.error) { setMsg("swipe-err", friendly(r.error, "We couldn't load dogs to swipe. Try again.")); exhausted = true; return; }
   const fresh = (r.data || []).map((d) => remember(normalize(d)))
     .filter((p) => !have.has(p.id) && p.owner_id !== uid() && !state.blocks[p.owner_id]);
   state.deck = state.deck.concat(fresh);
@@ -101,10 +101,10 @@ export function showTop() {
   if (!state.deck.length) {
     const wider = state.deckKm ? " Try a bigger distance above." : "";
     if (state.activePet) {
-      deckMessage("You've seen everyone for now", "New pets show up here as they join." + wider, { label: "My matches", fn: showMatches });
+      deckMessage("You've seen everyone for now", "New dogs show up here as they join. Meanwhile, check this week's hangouts." + wider, { label: "My matches", fn: showMatches });
     } else {
-      deckMessage("That's everyone for now", "Create your pet's profile so other owners can like you back." + wider,
-        { label: uid() ? "Add your pet" : "Create an account", fn: () => { state.afterAuth = "addpet"; startAddPet(); } });
+      deckMessage("That's everyone for now", "Join with your dog so other owners can like you back." + wider,
+        { label: uid() ? "Add your dog" : "Join Dog Club", fn: () => { state.afterAuth = "addpet"; startAddPet(); } });
     }
     return;
   }
@@ -118,10 +118,12 @@ export function showTop() {
   const p = state.deck[0];
   const c = el("article", "swipe-card");
   const gal = gallery(p, 0, "swipe-photo");
+  const chip = ownerBadge(p, "owner-chip", null);
+  if (chip) gal.appendChild(chip);
   c.appendChild(gal);
   c.appendChild(el("span", "stamp stamp-like", "Like"));
   c.appendChild(el("span", "stamp stamp-pass", "Pass"));
-  const body = cardBody(p, 0, { full: true });
+  const body = cardBody(p, 0, { full: true, noOwner: !!chip });
   if (uid()) body.appendChild(button("linkish small", "Report or block", () => openReport(p)));
   c.appendChild(body);
   deck.appendChild(c);
@@ -205,16 +207,16 @@ export async function decide(liked) {
 function savePending(p) {
   if (!state.pending.includes(p.id)) state.pending.push(p.id);
   store("fmm-pending", JSON.stringify(state.pending.slice(-50)));
-  if (state.prompted) { toast("Saved! We'll send your like to " + p.name + " once your pet is set up."); return; }
+  if (state.prompted) { toast("Saved! We'll send your like to " + p.name + " once you've joined."); return; }
   state.prompted = true;
   const back = { label: "Keep browsing", fn: () => { openModal("m-swipe"); showTop(); } };
   if (!uid()) {
-    ask(p.name + " caught your eye!", "Create a free account and add your pet, and we'll send your like to " + p.name + ". We've saved it for you.", [
-      { label: "Create account", fn: () => { state.afterAuth = "addpet"; openAuth("signup"); } }, back
+    ask(p.name + " caught your eye!", "Join Dog Club free with your dog, and we'll send your like to " + p.name + ". We've saved it for you.", [
+      { label: "Join Dog Club", fn: () => { state.afterAuth = "addpet"; openAuth("signup"); } }, back
     ]);
   } else {
-    ask("Add your pet to like " + p.name, "You like as your pet, so add them first. We've saved your like and will send it as soon as they're live.", [
-      { label: "Add my pet", fn: startAddPet }, back
+    ask("Add your dog to like " + p.name, "You like as you and your dog, so add them first. We've saved your like and will send it as soon as they're live.", [
+      { label: "Add my dog", fn: startAddPet }, back
     ]);
   }
 }

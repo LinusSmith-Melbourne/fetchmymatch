@@ -1,7 +1,8 @@
-/* Pet cards, photos and the tap-through gallery. */
-import { LOOKS } from "./config.js";
+/* Dog cards (with the owner), photos and the tap-through gallery. */
+import { LOOKS, ENERGY } from "./config.js";
 import { el, button, clean, publicUrl, formatAge, formatKm } from "./util.js";
 import { uid } from "./state.js";
+import { avatar, ownerLabel } from "./profile.js";
 
 const TAGS = ["c1", "c2", "c3", "c4"];
 const BGS = ["var(--t1)", "var(--t2)", "var(--t3)", "var(--t4)"];
@@ -14,11 +15,13 @@ export function normalize(d) {
     .map((ph) => ({ id: ph.id, path: ph.path, thumb_path: ph.thumb_path || null }));
   return {
     id: d.id, owner_id: d.owner_id,
-    name: clean(d.name, 40) || "Unnamed pet",
+    name: clean(d.name, 40) || "Unnamed dog",
     species: clean(d.species, 20), breed: clean(d.breed, 40), age: clean(d.age, 20),
     tag: clean(d.tag, 30), bio: clean(d.bio, 300), area: clean(d.area, 60),
     postcode: clean(d.postcode, 4),
     looking: Array.isArray(d.looking) ? d.looking.filter((l) => LOOKS.includes(l)) : [],
+    energy: ENERGY.includes(d.energy) ? d.energy : null,
+    owner: d.owner ? { name: clean(d.owner.name, 40), age: d.owner.age ? Number(d.owner.age) || null : null, avatar: d.owner.avatar || null } : null,
     hidden: !!d.hidden,
     distance_km: d.distance_km == null ? null : Number(d.distance_km),
     photos
@@ -79,9 +82,13 @@ export function gallery(p, colorIndex, cls) {
 
 export function cardBody(p, i, opts = {}) {
   const b = el("div", "card-body");
-  if (!opts.preview && uid() && p.owner_id === uid()) b.appendChild(el("span", "mine", "Your pet"));
+  if (!opts.preview && uid() && p.owner_id === uid()) b.appendChild(el("span", "mine", "Your dog"));
   b.appendChild(el("strong", null, p.name));
-  const meta = [p.breed || p.species, formatAge(p.age)].filter(Boolean).join(" · ");
+  if (!opts.noOwner) {
+    const o = ownerBadge(p, "owner-line", "av-s");
+    if (o) b.appendChild(o);
+  }
+  const meta = [p.breed || p.species, formatAge(p.age), p.energy].filter(Boolean).join(" · ");
   if (meta) b.appendChild(el("span", "meta", meta));
   const where = [p.area, formatKm(p.distance_km)].filter(Boolean).join(" · ");
   if (where) b.appendChild(el("span", "meta", where));
@@ -112,4 +119,13 @@ export function card(p, i, opts = {}) {
     a.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onOpen(p); } });
   }
   return a;
+}
+
+/* "[photo] with Sam, 26" */
+export function ownerBadge(p, cls, avCls) {
+  if (!p.owner || !p.owner.name) return null;
+  const line = el("span", cls);
+  line.appendChild(avatar(p.owner.name, p.owner.avatar, avCls));
+  line.appendChild(el("span", null, "with " + ownerLabel(p.owner)));
+  return line;
 }

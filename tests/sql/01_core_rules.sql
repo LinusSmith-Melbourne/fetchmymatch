@@ -11,14 +11,14 @@ begin
 
   -- anon cannot add pets
   set local role anon;
-  begin insert into public.pets (name,species,looking) values ('X','Dog','{Playmates}'); res := res || 'FAIL anon insert allowed; ';
+  begin insert into public.pets (name,species,looking) values ('X','Dog','{One-on-one meetups}'); res := res || 'FAIL anon insert allowed; ';
   exception when others then res := res || 'anon insert blocked; '; end;
   reset role;
 
   -- A and B add pets
   perform set_config('request.jwt.claims', json_build_object('sub',ua,'role','authenticated')::text, true);
   set local role authenticated;
-  insert into public.pets (name,species,looking,area) values ('Biscuit','Dog','{Playmates,Lovers}','Silver Lake') returning id into a1;
+  insert into public.pets (name,species,looking,area) values ('Biscuit','Dog','{One-on-one meetups,Walk buddies}','Silver Lake') returning id into a1;
   begin update public.pets set hidden = false where id = a1; res := res || 'FAIL owner can set hidden; ';
   exception when others then res := res || 'owner cannot touch hidden; '; end;
   begin insert into public.pet_photos (pet_id, path) values (a1, ub::text || '/x.jpg'); res := res || 'FAIL photo in other folder; ';
@@ -30,7 +30,7 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub',ub,'role','authenticated')::text, true);
   set local role authenticated;
-  insert into public.pets (name,species,looking) values ('Noodle','Dog','{Lovers}') returning id into b1;
+  insert into public.pets (name,species,looking) values ('Noodle','Dog','{Walk buddies}') returning id into b1;
   update public.pets set name = 'Hacked' where id = a1;
   get diagnostics n = row_count; res := res || format('B edits A''s pet: %s rows; ', n);
   delete from public.pet_photos where pet_id = a1;
@@ -69,7 +69,7 @@ begin
   reset role;
 
   -- three reports hide Noodle
-  insert into public.pets (owner_id,name,species,looking) values (uc,'Olive','Cat','{Playmates}') returning id into c1;
+  insert into public.pets (owner_id,name,species,looking) values (uc,'Olive','Cat','{One-on-one meetups}') returning id into c1;
   foreach ua in array array[ua, uc, ud] loop
     perform set_config('request.jwt.claims', json_build_object('sub',ua,'role','authenticated')::text, true);
     set local role authenticated;

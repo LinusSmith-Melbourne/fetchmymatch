@@ -13,8 +13,10 @@ export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY ||
 export const SITE_URL = "https://fetchmymatch.netlify.app";
 
 export const BUCKET = "pet-photos";
-export const LOOKS = ["Playmates", "Lovers", "Walk buddies"];
-export const SPECIES = ["Dog", "Cat", "Rabbit", "Bird", "Other"];
+export const LOOKS = ["One-on-one meetups", "Walk buddies", "Weekly hangouts", "New friends for me too"];
+export const ENERGY = ["Chill", "Playful", "Zoomies"];
+export const SPECIES = ["Dog"]; // Dog Club is for dogs; older listings may still hold other species
+export const MIN_AGE = 18;
 export const MAX_PHOTOS = 6;
 export const MAX_PETS = 5;
 export const PAGE_SIZE = 24;

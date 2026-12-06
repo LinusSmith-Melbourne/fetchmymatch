@@ -1,8 +1,8 @@
-/* Fetch my Match service worker: works offline and loads faster on repeat visits.
+/* Dog Club service worker: works offline and loads faster on repeat visits.
    Pages: network first, falling back to the last copy. Built files (/assets/, hashed):
    cache first. Images and icons: cached copy, refreshed in the background.
    Database and login requests are never cached. */
-const VERSION = "fmm-v1";
+const VERSION = "dogclub-v1";
 const SHELL = ["/", "/offline.html", "/manifest.webmanifest", "/img/icon-192.png"];
 
 self.addEventListener("install", (e) => {

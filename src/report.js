@@ -1,4 +1,4 @@
-/* Reporting a pet, optionally blocking its owner. */
+/* Reporting a dog, optionally blocking its owner. */
 import { sb } from "./config.js";
 import { $, clean, setMsg, toast, friendly } from "./util.js";
 import { state, uid } from "./state.js";
@@ -7,7 +7,7 @@ import { openAuth, loadBlocks } from "./auth.js";
 import { renderGrid } from "./pets.js";
 
 export function openReport(p) {
-  if (!uid()) { openAuth("login", "Log in to report or block a pet."); return; }
+  if (!uid()) { openAuth("login", "Log in to report or block someone."); return; }
   state.reporting = p;
   $("report-title").textContent = "Report " + p.name;
   $("report-form").reset();
@@ -32,7 +32,7 @@ async function submit(e) {
     state.deck = state.deck.filter((x) => x.id !== p.id && !state.blocks[x.owner_id]);
     renderGrid();
     closeModals();
-    toast(block ? "Thanks. We've received your report and you won't see this owner's pets again." : "Thanks. We've received your report.");
+    toast(block ? "Thanks. We've received your report and you won't see this owner or their dogs again." : "Thanks. We've received your report.");
   } catch (err) {
     setMsg("report-err", friendly(err, "We couldn't send that report. Try again."));
   }
