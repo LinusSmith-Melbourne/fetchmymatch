@@ -1,5 +1,6 @@
-/* Matches and the built-in chat: conversation list, live messages, unread badges,
-   unmatch, report a chat, and the "It's a match!" moment. Owners never see emails. */
+/* Matches and the built-in chat: conversation list, live messages, typing and "seen"
+   (live, between people who are both online), unread badges, unmatch, report a chat,
+   and the "It's a match!" moment. Members never see each other's emails. */
 import { sb } from "./config.js";
 import { $, el, button, clean, setMsg, toast, friendly, shortTime } from "./util.js";
 import { state, uid, myPets, petById } from "./state.js";
@@ -11,6 +12,10 @@ import { startSwipe, showTop } from "./swipe.js";
 import { renderGrid } from "./pets.js";
 import { track } from "./analytics.js";
 import { avatar } from "./profile.js";
+
+const SUGGEST = ["Walk this weekend? 🐾", "Coffee and a lap of the park?", "Which park do you go to?", "Coming to a hangout this week?"];
+const GROUP_MS = 5 * 60 * 1000;   // messages closer than this sit together
+const TYPING_MS = 4500;           // how long "typing…" lasts without a new signal
 
 function convoPet(row) {
   return { name: row.their_pet_name, breed: row.their_breed, photos: row.their_photo_path ? [{ path: row.their_photo_path }] : [] };
@@ -24,13 +29,21 @@ function duo(pet, ownerName, ownerAvatar, i, cls) {
   return w;
 }
 
+/* round face for lists and the chat header: the dog, with the owner's face as a badge */
+function face(row, i, size) {
+  const w = el("div", "face face-" + (size || "m"));
+  w.appendChild(photoEl(convoPet(row), i || 0, 0, "face-img", true));
+  if (row.their_owner_name || row.their_owner_avatar) w.appendChild(avatar(row.their_owner_name, row.their_owner_avatar, "face-badge"));
+  return w;
+}
+
 /* "Omar & Noodle" */
 function names(row) {
   const o = clean(row.their_owner_name, 40), d = clean(row.their_pet_name, 40);
   return o ? o + " & " + d : d;
 }
 
-const SUGGEST = ["Walk this weekend?", "Coffee and a lap of the park?", "Which park do you go to?", "Coming to a hangout this week?"];
+function firstName(row) { return clean(row.their_owner_name, 40) || clean(row.their_pet_name, 40); }
 
 /* ── conversation list + unread badge ── */
 let convoLoading = null;
@@ -61,35 +74,66 @@ export function showMatches() {
   closeChat();
   openModal("m-matches");
   const list = $("matches-list");
-  if (!state.convos.length) { list.textContent = ""; list.appendChild(el("p", "hint", "Loading your messages…")); }
+  if (!state.convos.length) { list.textContent = ""; list.appendChild(el("p", "inbox-empty", "Loading your messages…")); }
   loadConversations().then(drawConversations);
 }
 
+function emptyInbox(list, text, label, fn) {
+  const box = el("div", "inbox-empty");
+  box.appendChild(el("span", "inbox-empty-icon", "🐾"));
+  box.appendChild(el("p", null, text));
+  box.appendChild(button("btn btn-red", label, fn));
+  list.appendChild(box);
+}
+
 function drawConversations() {
-  const list = $("matches-list");
+  const list = $("matches-list"), strip = $("match-strip");
   list.textContent = "";
+  strip.textContent = "";
+  $("new-matches").hidden = true;
+  $("convos-label").hidden = true;
   if (!myPets().length) {
-    list.appendChild(el("p", null, "Add your dog and start swiping. When you like each other, you can chat here and plan a meetup."));
-    list.appendChild(button("btn btn-red", "Add your dog", startAddPet));
+    emptyInbox(list, "Add your dog and start swiping. When you like each other, you can chat here and plan a meetup.", "Add your dog", startAddPet);
     return;
   }
   if (!state.convos.length) {
-    list.appendChild(el("p", null, "No matches yet. Keep swiping! When someone you liked likes you back, you can chat here."));
-    list.appendChild(button("btn btn-red", "Start swiping", startSwipe));
+    emptyInbox(list, "No matches yet. When someone you liked likes you back, you can chat here.", "Start swiping", startSwipe);
     return;
   }
-  state.convos.forEach((c, i) => {
-    const item = button("list-item convo" + (c.unread ? " unread" : ""), null, () => openChat(c.match_id));
-    item.appendChild(duo(convoPet(c), c.their_owner_name, c.their_owner_avatar, i, "thumb"));
-    const info = el("div", "list-info");
+  const fresh = state.convos.filter((c) => !c.last_body);
+  const chats = state.convos.filter((c) => c.last_body);
+  if (fresh.length) {
+    $("new-matches").hidden = false;
+    fresh.forEach((c, i) => {
+      const b = button("strip-item", null, () => openChat(c.match_id));
+      b.setAttribute("aria-label", "New match: " + names(c));
+      b.appendChild(face(c, i, "l"));
+      b.appendChild(el("span", "strip-name", firstName(c)));
+      strip.appendChild(b);
+    });
+  }
+  if (chats.length) $("convos-label").hidden = !fresh.length;
+  if (!chats.length) {
+    list.appendChild(el("p", "inbox-hint", "Tap a new match above to say hi."));
+    return;
+  }
+  chats.forEach((c, i) => {
+    const item = button("convo-row" + (c.unread ? " unread" : ""), null, () => openChat(c.match_id));
+    item.appendChild(face(c, i, "m"));
+    const info = el("div", "convo-info");
     const top = el("div", "convo-top");
-    top.appendChild(el("strong", null, names(c)));
+    top.appendChild(el("strong", "convo-name", names(c)));
     top.appendChild(el("span", "convo-time", shortTime(c.last_at || c.matched_at)));
     info.appendChild(top);
-    info.appendChild(el("span", "meta", "Matched with " + clean(c.my_pet_name, 40) + (c.their_area ? " · " + clean(c.their_area, 60).split(",")[0] : "")));
-    info.appendChild(el("span", "preview-line", c.last_body ? (c.last_mine ? "You: " : "") + c.last_body : "New match! Say hi."));
+    const bottom = el("div", "convo-bottom");
+    bottom.appendChild(el("span", "convo-preview", (c.last_mine ? "You: " : "") + c.last_body));
+    if (c.unread) {
+      const bd = el("span", "unread-count", c.unread > 99 ? "99+" : String(c.unread));
+      bd.setAttribute("aria-label", c.unread + " unread");
+      bottom.appendChild(bd);
+    }
+    info.appendChild(bottom);
     item.appendChild(info);
-    if (c.unread) { const bd = el("span", "badge", String(c.unread)); bd.setAttribute("aria-label", c.unread + " unread"); item.appendChild(bd); }
     list.appendChild(item);
   });
 }
@@ -105,28 +149,29 @@ export function openChat(matchId) {
     return;
   }
   closeChat();
-  state.chat = { id: matchId, row, msgs: [], seen: {}, channel: null };
+  state.chat = { id: matchId, row, msgs: [], seen: {}, pending: [], channel: null, loaded: false,
+                 theirRead: 0, typing: false, typingTimer: null, online: false, lastTypingSent: 0 };
   const ph = $("chat-photo");
   ph.textContent = "";
-  ph.appendChild(duo(convoPet(row), row.their_owner_name, row.their_owner_avatar, 0, "thumb"));
+  ph.appendChild(face(row, 0, "s"));
   $("chat-title").textContent = names(row);
-  $("chat-sub").textContent = [clean(row.their_breed, 40), "matched with " + clean(row.my_pet_name, 40)].filter(Boolean).join(" · ");
-  $("chat-contact").textContent = "Keep your conversation here. For everyone's safety, The Dog Club never shares email addresses or other contact details. Meet somewhere public for the first time.";
-  $("chat-suggest").textContent = "";
-  $("chat-menu").hidden = true;
-  $("chat-options").setAttribute("aria-expanded", "false");
+  drawStatus();
+  $("chat-contact").textContent = "For everyone's safety, The Dog Club never shares email addresses. Meet somewhere public the first time.";
+  closeMenu();
   const un = $("chat-unmatch");
   un.dataset.confirm = "";
   un.textContent = "Unmatch";
   setMsg("chat-err", "");
   $("chat-input").value = "";
   $("chat-input").disabled = false;
-  $("chat-send").disabled = false;
+  autoGrow();
+  $("chat-suggest").textContent = "";
+  $("chat-jump").hidden = true;
   const log = $("chat-log");
   log.textContent = "";
-  log.appendChild(el("p", "chat-empty", "Loading…"));
+  log.appendChild(el("div", "chat-loading", ""));
   openModal("m-chat");
-  setTimeout(() => $("chat-input").focus(), 50);
+  if (window.matchMedia && matchMedia("(hover: hover)").matches) setTimeout(() => $("chat-input").focus(), 50);
 
   const id = matchId;
   sb.from("messages").select("id, sender_id, body, created_at")
@@ -135,70 +180,240 @@ export function openChat(matchId) {
       if (!state.chat || state.chat.id !== id) return;
       if (r.error) { log.textContent = ""; log.appendChild(el("p", "chat-empty", "We couldn't load this chat. Close it and try again.")); return; }
       (r.data || []).reverse().forEach(addMsg);
-      drawChat();
+      state.chat.loaded = true;
+      drawChat(true);
       markRead();
     });
-  state.chat.channel = sb.channel("chat-" + id)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "match_id=eq." + id }, (payload) => {
+
+  const me = uid();
+  const ch = sb.channel("chat-" + id, { config: { presence: { key: me }, broadcast: { self: false } } });
+  ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "match_id=eq." + id }, (payload) => {
       if (!state.chat || state.chat.id !== id) return;
-      if (addMsg(payload.new)) { drawChat(); markRead(); }
+      const m = payload.new || {};
+      if (m.sender_id !== me) setTyping(false);
+      if (addMsg(m)) { drawChat(); markRead(); }
     })
-    .subscribe();
+    .on("broadcast", { event: "typing" }, (p) => {
+      if (!state.chat || state.chat.id !== id || !p.payload || p.payload.user === me) return;
+      setTyping(!!p.payload.on);
+    })
+    .on("broadcast", { event: "read" }, (p) => {
+      if (!state.chat || state.chat.id !== id || !p.payload || p.payload.user === me) return;
+      const n = Number(p.payload.last) || 0;
+      if (n > state.chat.theirRead) { state.chat.theirRead = n; drawChat(); }
+    })
+    .on("presence", { event: "sync" }, () => {
+      if (!state.chat || state.chat.id !== id) return;
+      const wasOnline = state.chat.online;
+      state.chat.online = Object.keys(ch.presenceState()).some((k) => k !== me);
+      if (!state.chat.online) setTyping(false);
+      drawStatus();
+      if (state.chat.online && !wasOnline) sendRead(); // let them know what I've seen
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED" && state.chat && state.chat.id === id) {
+        ch.track({ at: Date.now() }).catch(() => {});
+        sendRead();
+      }
+    });
+  state.chat.channel = ch;
 }
 
 export function closeChat() {
-  if (state.chat && state.chat.channel) sb.removeChannel(state.chat.channel);
+  const c = state.chat;
+  if (c) {
+    clearTimeout(c.typingTimer);
+    if (c.channel) { sendTyping(false); sb.removeChannel(c.channel); }
+  }
   state.chat = null;
+  closeMenu();
 }
 
 function addMsg(m) {
   if (!m || !state.chat || state.chat.seen[m.id]) return false;
   state.chat.seen[m.id] = true;
+  // my message coming back from the server replaces its "sending" copy
+  if (m.sender_id === uid()) {
+    const i = state.chat.pending.findIndex((p) => p.body === String(m.body || "") && p.status !== "failed");
+    if (i >= 0) state.chat.pending.splice(i, 1);
+  }
   state.chat.msgs.push({ id: m.id, sender_id: m.sender_id, body: String(m.body || ""), created_at: m.created_at });
   state.chat.msgs.sort((a, b) => a.id - b.id);
   return true;
 }
 
-function drawChat() {
-  const log = $("chat-log");
-  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-  log.textContent = "";
-  const msgs = state.chat.msgs;
-  drawSuggestions();
-  if (!msgs.length) {
-    const who = clean(state.chat.row.their_owner_name, 40) || clean(state.chat.row.their_pet_name, 40) + "'s owner";
-    log.appendChild(el("p", "chat-empty", "You matched! Say hi to " + who + " and plan a meetup somewhere public."));
-    return;
-  }
-  let lastDay = "";
-  msgs.forEach((m) => {
-    const d = new Date(m.created_at);
-    const day = d.toDateString();
-    if (day !== lastDay) {
-      lastDay = day;
-      log.appendChild(el("div", "day", day === new Date().toDateString() ? "Today" : d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })));
-    }
-    const b = el("div", "bubble " + (m.sender_id === uid() ? "mine" : "theirs"));
-    b.appendChild(document.createTextNode(m.body));
-    const tm = el("time", null, d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
-    tm.dateTime = m.created_at;
-    b.appendChild(tm);
-    log.appendChild(b);
-  });
-  if (nearBottom || msgs.length < 15 || msgs[msgs.length - 1].sender_id === uid()) log.scrollTop = log.scrollHeight;
+/* ── status line: typing… / online / about them ── */
+function drawStatus() {
+  const c = state.chat;
+  if (!c) return;
+  const s = $("chat-sub");
+  s.classList.toggle("live", c.typing || c.online);
+  if (c.typing) s.textContent = "typing…";
+  else if (c.online) s.textContent = "Online now";
+  else s.textContent = [clean(c.row.their_breed, 40), clean(c.row.their_area, 60).split(",")[0]].filter(Boolean).join(" · ") || "Matched with " + clean(c.row.my_pet_name, 40);
 }
 
-/* quick ideas until I've sent a message */
+function setTyping(on) {
+  const c = state.chat;
+  if (!c) return;
+  clearTimeout(c.typingTimer);
+  if (on) c.typingTimer = setTimeout(() => setTyping(false), TYPING_MS);
+  if (c.typing === on) return;
+  c.typing = on;
+  drawStatus();
+  drawChat();
+}
+
+function sendTyping(on) {
+  const c = state.chat;
+  if (!c || !c.channel) return;
+  const now = Date.now();
+  if (on && now - c.lastTypingSent < 2500) return;
+  c.lastTypingSent = on ? now : 0;
+  c.channel.send({ type: "broadcast", event: "typing", payload: { user: uid(), on } }).catch(() => {});
+}
+
+function sendRead() {
+  const c = state.chat;
+  if (!c || !c.channel || !c.msgs.length || document.hidden) return;
+  c.channel.send({ type: "broadcast", event: "read", payload: { user: uid(), last: c.msgs[c.msgs.length - 1].id } }).catch(() => {});
+}
+
+/* ── drawing the conversation ── */
+function dayLabel(d) {
+  const today = new Date(), y = new Date(Date.now() - 864e5);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  const opts = { weekday: "short", day: "numeric", month: "short" };
+  if (d.getFullYear() !== today.getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-AU", opts);
+}
+
+function clock(d) { return d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, " ").toLowerCase(); }
+
+/* up to 3 emoji and nothing else → shown big, without a bubble */
+function emojiOnly(t) {
+  const s = t.replace(/\s/g, "");
+  if (!s || s.length > 24 || /[\p{L}\p{N}]/u.test(s.replace(/\p{Extended_Pictographic}/gu, ""))) return false;
+  const n = (s.match(/\p{Extended_Pictographic}/gu) || []).length;
+  return n >= 1 && n <= 3;
+}
+
+function hello() {
+  const c = state.chat, row = c.row;
+  const box = el("div", "chat-hello");
+  const pics = el("div", "hello-pics");
+  const mine = petById(row.my_pet_id);
+  if (mine) pics.appendChild(photoEl(mine, 0, 0, "hello-pic", true));
+  pics.appendChild(photoEl(convoPet(row), 1, 0, "hello-pic", true));
+  box.appendChild(pics);
+  box.appendChild(el("strong", null, "You matched with " + names(row) + "!"));
+  box.appendChild(el("p", null, "Say hi to " + firstName(row) + " and plan a meetup somewhere public."));
+  return box;
+}
+
 function drawSuggestions() {
   const box = $("chat-suggest");
   box.textContent = "";
-  if (!state.chat || state.chat.msgs.some((m) => m.sender_id === uid())) return;
-  SUGGEST.forEach((t) => box.appendChild(button(null, t, () => {
+  const c = state.chat;
+  if (!c || !c.loaded || c.msgs.some((m) => m.sender_id === uid()) || c.pending.length) return;
+  SUGGEST.forEach((t) => box.appendChild(button("chip-suggest", t, () => {
     const input = $("chat-input");
     input.value = t;
     autoGrow();
     input.focus();
   })));
+}
+
+function bubbleRow(m, mine, pos, showFace, extra) {
+  const r = el("div", "msg " + (mine ? "me" : "them") + " " + pos);
+  if (!mine) {
+    const slot = el("div", "msg-face");
+    if (showFace) slot.appendChild(avatar(state.chat.row.their_owner_name, state.chat.row.their_owner_avatar));
+    r.appendChild(slot);
+  }
+  const big = emojiOnly(m.body);
+  const b = el("div", "bubble" + (big ? " emoji" : "") + (m.status === "failed" ? " failed" : "") + (m.status === "sending" ? " sending" : ""));
+  b.appendChild(document.createTextNode(m.body));
+  if (m.created_at) b.title = new Date(m.created_at).toLocaleString("en-AU");
+  r.appendChild(b);
+  if (extra) r.appendChild(extra);
+  return r;
+}
+
+function drawChat(forceBottom) {
+  const c = state.chat;
+  if (!c) return;
+  const log = $("chat-log");
+  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+  const prevLast = log.dataset.last || "";
+  log.textContent = "";
+  drawSuggestions();
+  if (!c.loaded) { log.appendChild(el("div", "chat-loading", "")); return; }
+  const me = uid();
+  const all = c.msgs.concat(c.pending);
+  if (!all.length && !c.typing) { log.appendChild(hello()); log.dataset.last = ""; return; }
+  if (c.msgs.length < 200) log.appendChild(hello());
+
+  // index of my last delivered message, for "Seen" / "Sent"
+  let myLast = -1;
+  c.msgs.forEach((m, i) => { if (m.sender_id === me) myLast = i; });
+  let lastDay = "";
+  all.forEach((m, i) => {
+    const d = m.created_at ? new Date(m.created_at) : new Date();
+    const day = d.toDateString();
+    if (day !== lastDay) {
+      lastDay = day;
+      log.appendChild(el("div", "day", dayLabel(d)));
+    }
+    const prev = all[i - 1], next = all[i + 1];
+    const t = (x) => (x && x.created_at ? new Date(x.created_at).getTime() : Date.now());
+    const joinPrev = prev && prev.sender_id === m.sender_id && new Date(t(prev)).toDateString() === day && t(m) - t(prev) < GROUP_MS;
+    const joinNext = next && next.sender_id === m.sender_id && new Date(t(next)).toDateString() === day && t(next) - t(m) < GROUP_MS;
+    const pos = joinPrev && joinNext ? "mid" : joinPrev ? "end" : joinNext ? "start" : "solo";
+    const mine = m.sender_id === me;
+    let meta = null;
+    if (m.status === "failed") {
+      meta = el("div", "msg-meta fail");
+      meta.appendChild(el("span", null, "Not sent · "));
+      meta.appendChild(button("linkish small", "Retry", () => retry(m)));
+      meta.appendChild(el("span", null, " · "));
+      meta.appendChild(button("linkish small", "Delete", () => { c.pending = c.pending.filter((x) => x !== m); drawChat(); }));
+    } else if (m.status === "sending") {
+      if (!joinNext) meta = el("div", "msg-meta", "Sending…");
+    } else if (!joinNext) {
+      let text = clock(d);
+      if (mine && i === myLast && !c.pending.length) text += c.theirRead >= m.id ? " · Seen" : " · Sent";
+      meta = el("div", "msg-meta", text);
+    }
+    log.appendChild(bubbleRow(m, mine, pos, !mine && !joinNext, null));
+    if (meta) {
+      const wrap = el("div", "msg-meta-row " + (mine ? "me" : "them"));
+      wrap.appendChild(meta);
+      log.appendChild(wrap);
+    }
+  });
+  if (c.typing) {
+    const r = el("div", "msg them solo typing-row");
+    const slot = el("div", "msg-face");
+    slot.appendChild(avatar(c.row.their_owner_name, c.row.their_owner_avatar));
+    r.appendChild(slot);
+    const b = el("div", "bubble typing");
+    b.setAttribute("aria-label", firstName(c.row) + " is typing");
+    for (let k = 0; k < 3; k++) b.appendChild(el("span"));
+    r.appendChild(b);
+    log.appendChild(r);
+  }
+  const last = all[all.length - 1];
+  const lastKey = last ? String(last.id || last.tmp) : "";
+  const fromMe = last && last.sender_id === me;
+  if (forceBottom || nearBottom || fromMe) {
+    log.scrollTop = log.scrollHeight;
+    $("chat-jump").hidden = true;
+  } else if (lastKey !== prevLast) {
+    $("chat-jump").hidden = false;
+  }
+  log.dataset.last = lastKey;
 }
 
 let readTimer = null;
@@ -207,6 +422,7 @@ function markRead() {
   const id = state.chat.id, last = state.chat.msgs[state.chat.msgs.length - 1].id;
   clearTimeout(readTimer);
   readTimer = setTimeout(() => {
+    sendRead();
     sb.rpc("mark_read", { p_match: id, p_last: last }).then(() => {
       state.convos.forEach((c) => { if (c.match_id === id) c.unread = 0; });
       renderBadge();
@@ -215,7 +431,7 @@ function markRead() {
 }
 
 function chatClosed() {
-  setMsg("chat-err", "This conversation has closed. The other owner may have unmatched.");
+  setMsg("chat-err", "This conversation has closed. The other person may have unmatched.");
   $("chat-input").disabled = true;
   $("chat-send").disabled = true;
   loadConversations();
@@ -225,42 +441,69 @@ function autoGrow() {
   const t = $("chat-input");
   t.style.height = "auto";
   t.style.height = Math.min(140, t.scrollHeight) + "px";
+  $("chat-send").disabled = !t.value.trim() || t.disabled;
 }
 
-async function send(e) {
-  e.preventDefault();
-  if (!state.chat) return;
-  const input = $("chat-input");
-  const body = input.value.replace(/\s+$/, "").slice(0, 2000);
-  if (!body.trim()) return;
-  const btn = $("chat-send");
-  btn.disabled = true;
-  btn.textContent = "Sending…";
-  setMsg("chat-err", "");
-  const id = state.chat.id;
+/* ── sending: show it straight away, then confirm ── */
+async function deliver(p) {
+  const c = state.chat;
+  const id = c.id;
   const ctrl = window.AbortController ? new AbortController() : null;
   const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 20000);
-  let q = sb.from("messages").insert({ match_id: id, body }).select("id, sender_id, body, created_at");
+  let q = sb.from("messages").insert({ match_id: id, body: p.body }).select("id, sender_id, body, created_at");
   if (ctrl) q = q.abortSignal(ctrl.signal);
   let r;
   try { r = await q.single(); } catch (err) { r = { error: err || { message: "network" } }; }
   clearTimeout(timer);
-  btn.disabled = false;
-  btn.textContent = "Send";
   if (r.error && ctrl && ctrl.signal.aborted) r.error = { message: "Failed to fetch" };
   if (!state.chat || state.chat.id !== id) return;
   if (r.error) {
-    if (/too fast/i.test(r.error.message || "")) setMsg("chat-err", "You're sending messages too fast. Wait a moment.");
-    else if (/row-level security|violates|closed/i.test(r.error.message || "")) chatClosed();
-    else setMsg("chat-err", friendly(r.error, "That message didn't send. Try again."));
+    const msg = r.error.message || "";
+    if (/row-level security|violates|closed/i.test(msg)) { c.pending = c.pending.filter((x) => x !== p); drawChat(); chatClosed(); return; }
+    p.status = "failed";
+    setMsg("chat-err", /too fast/i.test(msg) ? "You're sending messages too fast. Wait a moment, then tap Retry." : friendly(r.error, "That message didn't send. Check your connection, then tap Retry."));
+    drawChat();
     return;
   }
   track("message_sent");
+  c.pending = c.pending.filter((x) => x !== p);
+  addMsg(r.data);
+  drawChat();
+  markRead();
+}
+
+function send(e) {
+  e.preventDefault();
+  const c = state.chat;
+  if (!c) return;
+  const input = $("chat-input");
+  const body = input.value.replace(/\s+$/, "").replace(/^\s+\n/, "").slice(0, 2000);
+  if (!body.trim()) return;
+  setMsg("chat-err", "");
+  const p = { tmp: "t" + Date.now() + Math.random(), sender_id: uid(), body, created_at: new Date().toISOString(), status: "sending" };
+  c.pending.push(p);
   input.value = "";
   autoGrow();
-  if (addMsg(r.data)) drawChat();
-  markRead();
+  sendTyping(false);
+  drawChat(true);
   input.focus();
+  deliver(p);
+}
+
+function retry(p) {
+  if (!state.chat) return;
+  setMsg("chat-err", "");
+  p.status = "sending";
+  drawChat(true);
+  deliver(p);
+}
+
+/* ── options menu ── */
+function closeMenu() {
+  const m = $("chat-menu");
+  if (!m) return;
+  m.hidden = true;
+  $("chat-options").setAttribute("aria-expanded", "false");
 }
 
 /* ── live unread badges: any new message I'm allowed to see ── */
@@ -276,7 +519,7 @@ export function subscribeInbox() {
       t = setTimeout(async () => {
         await loadConversations();
         const c = state.convos.find((x) => x.match_id === m.match_id);
-        if (c && !isOpen("m-matches")) toast("New message from " + clean(c.their_owner_name || c.their_pet_name, 40) + ".");
+        if (c && !isOpen("m-matches")) toast("New message from " + firstName(c) + ".");
       }, 300);
     })
     .subscribe();
@@ -308,15 +551,30 @@ export function celebrate(p) {
 }
 
 export function initChat() {
+  const input = $("chat-input");
   $("chat-form").addEventListener("submit", send);
-  $("chat-input").addEventListener("input", autoGrow);
-  $("chat-input").addEventListener("keydown", (e) => {
+  input.addEventListener("input", () => { autoGrow(); if (input.value.trim()) sendTyping(true); else sendTyping(false); });
+  input.addEventListener("blur", () => sendTyping(false));
+  input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("chat-form").requestSubmit(); }
   });
-  $("chat-options").addEventListener("click", function () {
+  $("chat-log").addEventListener("scroll", () => {
+    const log = $("chat-log");
+    if (log.scrollHeight - log.scrollTop - log.clientHeight < 60) $("chat-jump").hidden = true;
+  }, { passive: true });
+  $("chat-jump").addEventListener("click", () => {
+    const log = $("chat-log");
+    log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
+    $("chat-jump").hidden = true;
+  });
+  $("chat-options").addEventListener("click", (e) => {
+    e.stopPropagation();
     const m = $("chat-menu");
     m.hidden = !m.hidden;
-    this.setAttribute("aria-expanded", String(!m.hidden));
+    $("chat-options").setAttribute("aria-expanded", String(!m.hidden));
+  });
+  document.addEventListener("click", (e) => {
+    if (!$("chat-menu").hidden && !e.target.closest("#chat-menu, #chat-options")) closeMenu();
   });
   $("chat-unmatch").addEventListener("click", async function () {
     const c = state.chat;
@@ -331,6 +589,7 @@ export function initChat() {
   });
   $("chat-report").addEventListener("click", () => {
     if (!state.chat) return;
+    closeMenu();
     $("chatreport-form").reset();
     setMsg("chatreport-err", "");
     state.reportingChat = state.chat.id;

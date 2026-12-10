@@ -132,10 +132,11 @@ test("the deck is nearest first, a match opens a chat, and no email is ever show
   await expect(page.locator("#m-chat")).toBeVisible();
   await expect(page.locator("#chat-title")).toHaveText("Omar & Noodle");
   await page.click("#chat-suggest button >> nth=0");
-  await expect(page.locator("#chat-input")).toHaveValue("Walk this weekend?");
+  await expect(page.locator("#chat-input")).toHaveValue("Walk this weekend? 🐾");
   await page.fill("#chat-input", "Hi Omar! Playdate this weekend?");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#chat-log .bubble.mine")).toContainText("Playdate", { timeout: 30000 });
+  await expect(page.locator("#chat-log .msg.me .bubble")).toContainText("Playdate", { timeout: 30000 });
+  await expect(page.locator("#chat-log .msg-meta").last()).toContainText(/Sent|Seen/, { timeout: 30000 });
   await page.click("#chat-options");
   await expect(page.locator("#chat-menu")).toContainText("never shares email");
   expect(await page.locator("body").textContent()).not.toContain("@" + TEST_DOMAIN);
