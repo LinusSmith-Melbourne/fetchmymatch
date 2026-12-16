@@ -129,7 +129,8 @@ test("the deck is nearest first, a match opens a chat, and no email is ever show
   await expect(page.locator("#m-match")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#match-text")).toContainText("Omar and Noodle");
   await page.click("#match-chat");
-  await expect(page.locator("#m-chat")).toBeVisible();
+  await expect(page.locator("#chat-view")).toBeVisible();
+  await expect(page).toHaveURL(/#messages\//);
   await expect(page.locator("#chat-title")).toHaveText("Omar & Noodle");
   await page.click("#chat-suggest button >> nth=0");
   await expect(page.locator("#chat-input")).toHaveValue("Walk this weekend? 🐾");

@@ -6,7 +6,7 @@ import { openModal, closeModals, isOpen, registerAction } from "./modals.js";
 import { loadMine, resetBrowse, renderNav } from "./pets.js";
 import { startAddPet } from "./addpet.js";
 import { startSwipe, pickActive, sendPendingLikes } from "./swipe.js";
-import { subscribeInbox, unsubscribeInbox, loadConversations } from "./chat.js";
+import { subscribeInbox, unsubscribeInbox, loadConversations, showMatches, routeFromUrl } from "./chat.js";
 import { isNative } from "./native.js";
 import { track } from "./analytics.js";
 import { loadProfile, fillAccountProfile, initProfile } from "./profile.js";
@@ -126,6 +126,7 @@ export async function onSignedIn(fresh) {
   loadConversations();
   loadHangouts();
   loadClubs();
+  if (location.hash.startsWith("#messages")) routeFromUrl(); // a link straight to Messages or a chat
   if (!fresh) return;
   const next = state.afterAuth || recall("fmm-next");
   state.afterAuth = null;
@@ -136,6 +137,7 @@ export async function onSignedIn(fresh) {
   if (!myPets().length && (next === "addpet" || state.pending.length)) startAddPet();
   else if (state.pending.length && myPets().length) sendPendingLikes();
   else if (next === "swipe") startSwipe();
+  else if (next === "matches") showMatches();
 }
 
 export function onSignedOut() {

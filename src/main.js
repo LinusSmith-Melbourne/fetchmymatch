@@ -4,7 +4,7 @@ import { sb } from "./config.js";
 import { state, uid } from "./state.js";
 import { initModals, openModal, anyOpen, closeModals } from "./modals.js";
 import { initPets, resetBrowse, renderNav } from "./pets.js";
-import { initAuth, onSignedIn, onSignedOut } from "./auth.js";
+import { initAuth, onSignedIn, onSignedOut, openAuth } from "./auth.js";
 import { initAddPet } from "./addpet.js";
 import { initEditPet } from "./editpet.js";
 import { initSwipe } from "./swipe.js";
@@ -47,7 +47,10 @@ sb.auth.getSession().then(async (r) => {
   const s = r.data && r.data.session;
   if (s && !state.user) state.user = s.user;
   if (state.user) await onSignedIn(fromEmailLink);
-  else await resetBrowse();
+  else {
+    await resetBrowse();
+    if (location.hash.startsWith("#messages")) { history.replaceState(null, "", location.pathname); openAuth("login", "Log in to see your messages."); state.afterAuth = "matches"; }
+  }
   if (fromEmailLink) history.replaceState(null, "", location.pathname);
 });
 

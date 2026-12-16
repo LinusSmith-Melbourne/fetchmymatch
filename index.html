@@ -67,6 +67,53 @@
   </div>
 </header>
 
+<section class="msg-page" id="messages" aria-label="Messages" hidden>
+  <div class="msg-shell">
+    <aside class="inbox-pane">
+      <div class="inbox-head"><h1 id="matches-title">Messages</h1></div>
+      <div class="inbox-body">
+      <section class="new-matches" id="new-matches" aria-labelledby="new-matches-title" hidden>
+        <h3 id="new-matches-title" class="inbox-label">New matches</h3>
+        <div class="match-strip" id="match-strip"></div>
+      </section>
+      <h3 class="inbox-label" id="convos-label" hidden>Chats</h3>
+      <div id="matches-list" class="convo-list"></div>
+    </div>
+    </aside>
+    <div class="chat-pane" id="chat-pane">
+      <div class="chat-none" id="chat-none">
+        <span class="inbox-empty-icon" aria-hidden="true">💬</span>
+        <h2>Your messages</h2>
+        <p>Pick a chat to plan a walk or a meetup.</p>
+      </div>
+      <div class="chat-view" id="chat-view" hidden>
+    <header class="chat-bar">
+      <button type="button" class="icon-btn chat-back" data-action="matches" aria-label="Back to messages"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="chat-photo" class="chat-face"></div>
+      <div class="chat-names"><h2 id="chat-title">Chat</h2><span class="chat-status" id="chat-sub"></span></div>
+      <button type="button" class="icon-btn" id="chat-options" aria-expanded="false" aria-controls="chat-menu" aria-label="Chat options"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+      <div class="chat-menu" id="chat-menu" hidden>
+        <p id="chat-contact"></p>
+        <button type="button" class="menu-item" id="chat-report">Report this chat</button>
+        <button type="button" class="menu-item danger-item" id="chat-unmatch">Unmatch</button>
+      </div>
+    </header>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+    <button type="button" class="jump" id="chat-jump" hidden>New messages ↓</button>
+    <footer class="chat-foot">
+      <p class="err" id="chat-err" role="alert" hidden></p>
+      <div class="suggest" id="chat-suggest"></div>
+      <form class="chat-form" id="chat-form" novalidate>
+        <label for="chat-input" class="sr-only">Message</label>
+        <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Message…" enterkeyhint="send"></textarea>
+        <button type="submit" class="send" id="chat-send" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+    </footer>
+      </div>
+    </div>
+  </div>
+</section>
+
 <main id="main">
   <section class="band hero-band">
     <div class="wrap hero">
@@ -481,51 +528,6 @@
       <button type="button" class="btn btn-blue" id="match-chat">Plan a meetup</button>
       <button type="button" class="btn btn-ghost-light" id="match-continue">Keep swiping</button>
     </div>
-  </div>
-</div>
-
-<div class="modal modal-chat" id="m-matches" hidden>
-  <div class="sheet inbox-sheet" role="dialog" aria-modal="true" aria-labelledby="matches-title">
-    <div class="inbox-head">
-      <h2 id="matches-title">Messages</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-    </div>
-    <div class="inbox-body">
-      <section class="new-matches" id="new-matches" aria-labelledby="new-matches-title" hidden>
-        <h3 id="new-matches-title" class="inbox-label">New matches</h3>
-        <div class="match-strip" id="match-strip"></div>
-      </section>
-      <h3 class="inbox-label" id="convos-label" hidden>Chats</h3>
-      <div id="matches-list" class="convo-list"></div>
-    </div>
-  </div>
-</div>
-
-<div class="modal modal-chat" id="m-chat" hidden>
-  <div class="sheet chat-sheet" role="dialog" aria-modal="true" aria-labelledby="chat-title">
-    <header class="chat-bar">
-      <button type="button" class="icon-btn" data-action="matches" aria-label="Back to messages"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div id="chat-photo" class="chat-face"></div>
-      <div class="chat-names"><h2 id="chat-title">Chat</h2><span class="chat-status" id="chat-sub"></span></div>
-      <button type="button" class="icon-btn" id="chat-options" aria-expanded="false" aria-controls="chat-menu" aria-label="Chat options"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
-      <button type="button" class="icon-btn close-x" data-close aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <div class="chat-menu" id="chat-menu" hidden>
-        <p id="chat-contact"></p>
-        <button type="button" class="menu-item" id="chat-report">Report this chat</button>
-        <button type="button" class="menu-item danger-item" id="chat-unmatch">Unmatch</button>
-      </div>
-    </header>
-    <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
-    <button type="button" class="jump" id="chat-jump" hidden>New messages ↓</button>
-    <footer class="chat-foot">
-      <p class="err" id="chat-err" role="alert" hidden></p>
-      <div class="suggest" id="chat-suggest"></div>
-      <form class="chat-form" id="chat-form" novalidate>
-        <label for="chat-input" class="sr-only">Message</label>
-        <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Message…" enterkeyhint="send"></textarea>
-        <button type="submit" class="send" id="chat-send" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </form>
-    </footer>
   </div>
 </div>
 

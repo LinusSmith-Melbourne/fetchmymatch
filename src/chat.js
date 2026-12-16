@@ -4,7 +4,7 @@
 import { sb } from "./config.js";
 import { $, el, button, clean, setMsg, toast, friendly, shortTime } from "./util.js";
 import { state, uid, myPets, petById } from "./state.js";
-import { openModal, closeModals, isOpen, registerAction, onClose } from "./modals.js";
+import { openModal, closeModals, registerAction } from "./modals.js";
 import { photoEl } from "./cards.js";
 import { openAuth, loadBlocks } from "./auth.js";
 import { startAddPet } from "./addpet.js";
@@ -55,7 +55,7 @@ export function loadConversations() {
     if (r.error) return state.convos;
     state.convos = r.data || [];
     renderBadge();
-    if (isOpen("m-matches")) drawConversations();
+    if (pageOpen()) drawConversations();
     return state.convos;
   });
   return convoLoading;
@@ -69,10 +69,55 @@ function renderBadge() {
   b.setAttribute("aria-label", n + " unread");
 }
 
-export function showMatches() {
-  if (!uid()) { state.afterAuth = "swipe"; openAuth("login", "Log in to see your messages."); return; }
+/* ── the Messages page ── */
+const PAGE = "#messages";
+function pageOpen() { const p = $("messages"); return !!p && !p.hidden; }
+function chatShown() { return pageOpen() && !!state.chat; }
+function go(hash, replace) {
+  if (location.hash === hash) return;
+  if (replace) history.replaceState(null, "", hash); else history.pushState(null, "", hash);
+}
+function fitPage() {
+  const h = document.querySelector(".top-band");
+  document.documentElement.style.setProperty("--head-h", (h ? h.offsetHeight : 0) + "px");
+}
+function openPage() {
+  if (!pageOpen()) {
+    closeModals();
+    $("messages").hidden = false;
+    document.body.classList.add("on-messages");
+    window.scrollTo(0, 0);
+  }
+  fitPage();
+}
+export function closePage() {
+  if (!pageOpen()) return;
   closeChat();
-  openModal("m-matches");
+  $("messages").hidden = true;
+  document.body.classList.remove("on-messages", "in-chat");
+  if (location.hash.startsWith(PAGE)) history.replaceState(null, "", location.pathname + location.search);
+}
+function showList() {
+  $("chat-view").hidden = true;
+  $("chat-none").hidden = false;
+  document.body.classList.remove("in-chat");
+  markActive();
+}
+function markActive() {
+  const id = state.chat && state.chat.id;
+  document.querySelectorAll("#messages [data-match]").forEach((b) => {
+    const on = b.dataset.match === id;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  });
+}
+
+export function showMatches(fromHistory) {
+  if (!uid()) { state.afterAuth = "matches"; openAuth("login", "Log in to see your messages."); return; }
+  closeChat();
+  openPage();
+  showList();
+  if (fromHistory !== true) go(PAGE, location.hash.startsWith(PAGE + "/"));
   const list = $("matches-list");
   if (!state.convos.length) { list.textContent = ""; list.appendChild(el("p", "inbox-empty", "Loading your messages…")); }
   loadConversations().then(drawConversations);
@@ -106,6 +151,7 @@ function drawConversations() {
     $("new-matches").hidden = false;
     fresh.forEach((c, i) => {
       const b = button("strip-item", null, () => openChat(c.match_id));
+      b.dataset.match = c.match_id;
       b.setAttribute("aria-label", "New match: " + names(c));
       b.appendChild(face(c, i, "l"));
       b.appendChild(el("span", "strip-name", firstName(c)));
@@ -119,6 +165,7 @@ function drawConversations() {
   }
   chats.forEach((c, i) => {
     const item = button("convo-row" + (c.unread ? " unread" : ""), null, () => openChat(c.match_id));
+    item.dataset.match = c.match_id;
     item.appendChild(face(c, i, "m"));
     const info = el("div", "convo-info");
     const top = el("div", "convo-top");
@@ -136,14 +183,16 @@ function drawConversations() {
     item.appendChild(info);
     list.appendChild(item);
   });
+  markActive();
 }
 
 /* ── one conversation ── */
-export function openChat(matchId) {
+export function openChat(matchId, fromHistory) {
+  if (!uid()) { state.afterAuth = "matches"; openAuth("login", "Log in to see your messages."); return; }
   const row = state.convos.find((c) => c.match_id === matchId);
   if (!row) {
     loadConversations().then(() => {
-      if (state.convos.some((c) => c.match_id === matchId)) openChat(matchId);
+      if (state.convos.some((c) => c.match_id === matchId)) openChat(matchId, fromHistory);
       else { toast("That conversation has closed."); showMatches(); }
     });
     return;
@@ -170,7 +219,14 @@ export function openChat(matchId) {
   const log = $("chat-log");
   log.textContent = "";
   log.appendChild(el("div", "chat-loading", ""));
-  openModal("m-chat");
+  const wasPage = pageOpen();
+  openPage();
+  $("chat-none").hidden = true;
+  $("chat-view").hidden = false;
+  document.body.classList.add("in-chat");
+  autoGrow();
+  if (fromHistory !== true) go(PAGE + "/" + matchId, wasPage && location.hash.startsWith(PAGE + "/"));
+  if (!state.convos.length || !$("matches-list").childElementCount) drawConversations(); else markActive();
   if (window.matchMedia && matchMedia("(hover: hover)").matches) setTimeout(() => $("chat-input").focus(), 50);
 
   const id = matchId;
@@ -440,7 +496,8 @@ function chatClosed() {
 function autoGrow() {
   const t = $("chat-input");
   t.style.height = "auto";
-  t.style.height = Math.min(140, t.scrollHeight) + "px";
+  // measuring while the chat is still hidden gives 0: leave the CSS height alone then
+  t.style.height = t.scrollHeight ? Math.min(140, t.scrollHeight) + "px" : "";
   $("chat-send").disabled = !t.value.trim() || t.disabled;
 }
 
@@ -514,12 +571,12 @@ export function subscribeInbox() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
       const m = payload.new || {};
       if (m.sender_id === uid()) return;
-      if (state.chat && state.chat.id === m.match_id && isOpen("m-chat")) return;
+      if (state.chat && state.chat.id === m.match_id && chatShown() && !document.hidden) return;
       clearTimeout(t);
       t = setTimeout(async () => {
         await loadConversations();
         const c = state.convos.find((x) => x.match_id === m.match_id);
-        if (c && !isOpen("m-matches")) toast("New message from " + firstName(c) + ".");
+        if (c && !pageOpen()) toast("New message from " + firstName(c) + ".");
       }, 300);
     })
     .subscribe();
@@ -528,7 +585,7 @@ export function subscribeInbox() {
 export function unsubscribeInbox() {
   if (state.inbox) sb.removeChannel(state.inbox);
   state.inbox = null;
-  closeChat();
+  closePage();
   state.convos = [];
   renderBadge();
 }
@@ -603,10 +660,11 @@ export function initChat() {
     const block = $("chatreport-block").checked;
     const r = await sb.rpc("report_chat", { p_match: id, p_reason: reason, p_details: clean($("chatreport-details").value, 500) || null, p_block: block });
     if (r.error) { setMsg("chatreport-err", friendly(r.error, "We couldn't send that report. Try again.")); return; }
+    closeModals();
     closeChat();
     await Promise.all([loadBlocks(), loadConversations()]);
     renderGrid();
-    if (block) { closeModals(); toast("Thanks. We've received your report, and the chat is closed."); }
+    if (block) { toast("Thanks. We've received your report, and the chat is closed."); showMatches(); }
     else { toast("Thanks. We've received your report."); openChat(id); }
   });
   $("match-chat").addEventListener("click", async () => {
@@ -616,9 +674,28 @@ export function initChat() {
       || state.convos.find((x) => x.their_pet_id === pid);
     if (c) openChat(c.match_id); else showMatches();
   });
-  $("match-continue").addEventListener("click", () => { openModal("m-swipe"); showTop(); });
+  $("match-continue").addEventListener("click", () => { closePage(); openModal("m-swipe"); showTop(); });
   window.addEventListener("focus", () => { if (uid()) { loadConversations(); markRead(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && uid()) { loadConversations(); markRead(); } });
-  onClose(() => { if (state.chat) closeChat(); });
   registerAction("matches", showMatches);
+  window.addEventListener("resize", () => { if (pageOpen()) fitPage(); });
+  // the browser's Back and Forward buttons move between the list, a chat and the rest of the site
+  window.addEventListener("popstate", routeFromUrl);
+  window.addEventListener("hashchange", routeFromUrl);
+}
+
+/* #messages opens the list, #messages/<id> opens that chat, anything else leaves the page */
+export function routeFromUrl() {
+  const h = location.hash;
+  if (!h.startsWith(PAGE)) {
+    if (!pageOpen()) return;
+    closePage();
+    const t = h.length > 1 && document.getElementById(decodeURIComponent(h.slice(1)));
+    if (t) t.scrollIntoView();
+    return;
+  }
+  if (!uid()) return;
+  const id = h.slice(PAGE.length + 1);
+  if (id) { if (!state.chat || state.chat.id !== id) openChat(decodeURIComponent(id), true); }
+  else if (state.chat || !pageOpen()) showMatches(true);
 }

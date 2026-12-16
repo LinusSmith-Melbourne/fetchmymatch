@@ -304,14 +304,27 @@ button.list-item{cursor:pointer}
 /* ── chat & messages (modern) ── */
 .icon-btn{width:40px;height:40px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;transition:background .15s}
 .icon-btn:hover{background:var(--panel)}
-.modal-chat{align-items:center}
-.inbox-sheet,.chat-sheet{padding:0;gap:0;overflow:hidden;margin-block:0}
-.inbox-sheet{width:min(460px,100%);max-height:min(720px,calc(100dvh - 32px))}
-.chat-sheet{width:min(520px,100%);height:min(760px,calc(100dvh - 32px));position:relative}
+
+/* Messages is its own page: list on the left, the chat on the right; one at a time on phones */
+body.on-messages main,body.on-messages footer.band{display:none}
+body.on-messages .top-band{position:sticky;top:0;z-index:20}
+.msg-page{height:calc(100dvh - var(--head-h,76px));padding:0 0 max(20px,env(safe-area-inset-bottom,0px))}
+.msg-shell{height:100%;width:min(1180px,calc(100% - 40px));margin:0 auto;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);background:var(--sheet);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 24px 60px -36px rgba(9,20,14,.45)}
+.inbox-pane{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.inbox-pane .inbox-body{flex:1;min-height:0}
+.chat-pane{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+.chat-view{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
+.chat-view[hidden],.chat-none[hidden]{display:none}
+.chat-none{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:24px;color:var(--soft)}
+.chat-none h2{font:800 22px var(--display);color:var(--ink);margin:0}
+.chat-none p{margin:0;max-width:280px}
+.chat-back{display:none}
+.convo-row.active,.convo-row.active:hover{background:color-mix(in srgb,var(--grass) 14%,transparent)}
+.strip-item.active .face{box-shadow:0 0 0 3px var(--sheet),0 0 0 5px var(--ink)}
 
 /* messages list */
-.inbox-head{display:flex;align-items:center;justify-content:space-between;padding:18px 14px 8px 22px}
-.inbox-head h2{font-size:26px}
+.inbox-head{display:flex;align-items:center;justify-content:space-between;padding:22px 14px 8px 22px}
+.inbox-head h1{font-size:28px;margin:0}
 .inbox-body{overflow-y:auto;padding:0 8px 16px;overscroll-behavior:contain}
 .inbox-label{font:700 12px var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin:14px 14px 8px}
 .match-strip{display:flex;gap:14px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:none}
@@ -409,19 +422,23 @@ button.list-item{cursor:pointer}
 .chip-suggest:hover{border-color:var(--grass)}
 .chat-form{display:flex;gap:8px;align-items:flex-end;background:var(--panel);border-radius:24px;padding:5px 5px 5px 16px;border:1px solid var(--line)}
 .chat-form:focus-within{border-color:var(--grass)}
-.sheet .chat-form textarea{flex:1;min-width:0;min-height:0;height:38px;font:16px/1.4 var(--body);padding:8px 0;border:0;border-radius:0;outline:0;background:transparent;color:var(--ink);resize:none;max-height:140px}
+.chat-form textarea{appearance:none;box-shadow:none;flex:1;min-width:0;min-height:0;height:38px;font:16px/1.4 var(--body);padding:8px 0;border:0;border-radius:0;outline:0;background:transparent;color:var(--ink);resize:none;max-height:140px}
 .chat-form textarea:focus-visible{outline:0}
 .send{width:38px;height:38px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;background:var(--grass);color:#fff;cursor:pointer;transition:transform .12s,opacity .12s}
 .send:disabled{opacity:.35;cursor:default}
 .send:not(:disabled):active{transform:scale(.92)}
 
-/* phones: chat and messages fill the screen */
-@media (max-width:600px){
-  .modal-chat{padding:0;align-items:stretch}
-  .inbox-sheet,.chat-sheet{width:100%;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
-  .inbox-sheet{padding-top:env(safe-area-inset-top,0px)}
+/* phones: the list, or one chat filling the screen */
+@media (max-width:760px){
+  .msg-page{padding:0}
+  .msg-shell{width:100%;border:0;border-radius:0;box-shadow:none;grid-template-columns:minmax(0,1fr)}
+  .inbox-pane{border-right:0}
+  body.in-chat .inbox-pane{display:none}
+  body.on-messages:not(.in-chat) .chat-pane{display:none}
+  body.in-chat .top-band{display:none}
+  body.in-chat .msg-page{height:100dvh}
+  .chat-back{display:grid}
   .chat-bar{padding-top:max(10px,env(safe-area-inset-top,0px))}
-  .chat-bar .close-x{display:none}
   .bubble{max-width:80%}
 }
 
